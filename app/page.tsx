@@ -1007,7 +1007,7 @@ export default function Home() {
  
           {/* Mobile auction progress strip */}
           <div className="flex lg:hidden items-center gap-2 mt-2">
-            <span className="text-[9px] text-gray-500 font-semibold whitespace-nowrap">Lot {index + 1}/{players.length}</span>
+            <span className="text-[9px] text-gray-500 font-semibold whitespace-nowrap">player no. {index + 1}/{players.length}</span>
             <div className="flex-1 h-1 bg-black/[0.08] rounded-full overflow-hidden">
               <div className="h-full rounded-full bg-blue-500 transition-all duration-700" style={{ width: `${auctionProgressPct}%` }} />
             </div>
@@ -1201,24 +1201,33 @@ export default function Home() {
                   </button>
                 </div>
 
-                {/* ── Commentary feed ── */}
-                <div className={`w-full max-w-lg rounded-2xl p-4 sm:p-5 text-left relative overflow-hidden ${glass}`} style={{ minHeight: 120 }}>
-                  <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
-                    <span className="text-[9px] uppercase font-black tracking-[0.18em] text-amber-600">🎙 Live Broadcast Feed</span>
-                    <span className="ml-auto text-[9px] text-gray-300 font-mono hidden sm:block">IPL AUCTION 2026</span>
-                  </div>
-                  <div className="space-y-2 overflow-y-auto max-h-24 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {commentary.map((line, idx) => (
-                      <div key={idx} className={`flex items-start gap-2 transition-all duration-500 ${idx === 0 ? "" : "opacity-40"}`}>
-                        <span className={`text-[10px] mt-0.5 flex-shrink-0 ${idx === 0 ? "text-amber-500" : "text-gray-300"}`}>{idx === 0 ? "⚡" : "·"}</span>
-                        <p className={`leading-relaxed flex-1 ${idx === 0 ? "text-[12px] sm:text-[13px] font-medium text-gray-800" : "text-[10px] text-gray-500"}`}>{line}</p>
+                {/* ── Commentary feed — Compacted ── */}
+                <div className={`w-full max-w-lg rounded-2xl p-4 text-left relative overflow-hidden ${glass}`} style={{ height: '112px' }}>
+                  <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
+                  
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-1.5">
+                    <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                    <span className="text-[8px] uppercase font-black tracking-[0.15em] text-gray-500">Live Feed</span>
+                    </div>
+                    <span className="text-[8px] text-gray-400 font-mono tracking-wider">IPL 2026</span>
+                    </div>
+                    
+                    <div className="space-y-1.5 overflow-y-auto h-[65px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {commentary.map((line, idx) => (
+                        <div key={idx} className={`flex items-start gap-2 transition-all duration-300 ${idx === 0 ? "" : "opacity-40"}`}>
+                          <span className={`text-[8px] mt-0.5 flex-shrink-0 ${idx === 0 ? "text-amber-600" : "text-gray-400"}`}>
+                            {idx === 0 ? "▶" : "•"}
+                            </span>
+                            <p className={`leading-[1.4] flex-1 ${idx === 0 ? "text-[11px] font-medium text-gray-800" : "text-[10px] text-gray-500"}`}>
+                            {line}
+                        </p>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              </>
+                    </div>
+                  </>
+                
             )}
           </div>
 
