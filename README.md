@@ -1,5 +1,5 @@
 <div align="center">
-<img src="https://capsule-render.vercel.app/api?type=waving&color=F5A623&height=120&section=header&text=IPL%20Auction%202026&fontSize=42&fontColor=FFFFFF&fontAlignY=65&animation=fadeIn" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=F5A623&height=120&section=header&text=AuctionArena.&fontSize=42&fontColor=FFFFFF&fontAlignY=65&animation=fadeIn" />
 
 ### Build your dream squad. Rule the auction.
 
@@ -17,7 +17,7 @@
 
 ## What is this?
 
-IPL Auction 2026 is a fully interactive, single-player IPL auction simulator built with Next.js and TypeScript. You pick a franchise, get ₹120 Crore, and compete against 9 AI-powered rival teams to build the best squad before the gavel falls.
+AuctionArena is a fully interactive, single-player IPL auction simulator built with Next.js and TypeScript. You pick a franchise, get ₹120 Crore, and compete against 9 AI-powered rival teams to build the best squad before the gavel falls.
 
 Every decision matters — bid too early and you blow your budget on early sets, wait too long and an AI snipes your target in the last 2 seconds. The game is designed to feel like a real auction room.
 
