@@ -1,22 +1,6 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
-import {
-  Zap,
-  Trophy,
-  ClipboardList,
-  LayoutGrid,
-  ChevronLeft,
-  Users,
-  Search,
-  Star,
-  ShieldCheck,
-  Banknote,
-  Target,
-  Laptop,
-  Briefcase,
-  Boxes,
-  User,
-} from "lucide-react";
+import { Zap, Trophy, ClipboardList, LayoutGrid, ChevronLeft, Users, Search, Star, ShieldCheck, Banknote, Target, Laptop, Briefcase, Boxes, User} from "lucide-react";
 import playersData from "@/players";
 import { shuffleArray } from "@/shuffle";
 import { useAuth } from "@/useAuth";
