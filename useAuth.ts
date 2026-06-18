@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { createClient, SupabaseClient, User, Session } from "@supabase/supabase-js";
 
+// ⚠️ Move these to .env.local in production:
+// NEXT_PUBLIC_SUPABASE_URL=...
+// NEXT_PUBLIC_SUPABASE_ANON_KEY=...   ← use the "anon" key, NOT the publishable key
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
@@ -62,15 +65,26 @@ export function useAuth() {
       password,
       options: { data: { username } },
     });
-    if (!error && data.user) {
-      await supabase.from("users").upsert({
-        id: data.user.id,
-        username,
-        avatar_url: null,
-        created_at: new Date().toISOString(),
-      });
+
+    if (error) return { error };
+
+    // Attempt to upsert into users table — but don't fail signup if this errors.
+    // The users table may not exist yet, or RLS may be blocking anonymous inserts.
+    if (data.user) {
+      try {
+        await supabase.from("users").upsert({
+          id: data.user.id,
+          username,
+          avatar_url: null,
+          created_at: new Date().toISOString(),
+        });
+      } catch {
+        // Silently ignore — the auth account was created successfully.
+        // Set up your users table in Supabase if you want this to persist.
+      }
     }
-    return { error };
+
+    return { error: null };
   };
 
   const signInWithGoogle = async () => {

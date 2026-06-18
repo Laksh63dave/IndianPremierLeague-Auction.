@@ -38,6 +38,18 @@ export default function AuthScreen({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Always extract a clean string from whatever error shape Supabase returns
+  const extractErrorMessage = (err: any): string => {
+    if (!err) return "Something went wrong. Please try again.";
+    if (typeof err === "string") return err;
+    if (typeof err.message === "string" && err.message.trim()) return err.message;
+    if (typeof err.error_description === "string") return err.error_description;
+    if (typeof err.msg === "string") return err.msg;
+    // Last resort: stringify but never show raw "{}"
+    const stringified = JSON.stringify(err);
+    return stringified === "{}" ? "Something went wrong. Please try again." : stringified;
+  };
+
   const handleSubmit = async () => {
     setError(null);
     setSuccess(null);
@@ -55,16 +67,20 @@ export default function AuthScreen({
     }
 
     setLoading(true);
-    if (mode === "login") {
-      const { error } = await onLogin(email, password);
-      if (error) setError(error.message || "Invalid credentials. Please try again.");
-    } else {
-      const { error } = await onRegister(email, password, username);
-      if (error) setError(error.message || "Registration failed. Try again.");
-      else
-        setSuccess(
-          "Account created! Check your email to confirm, then sign in."
-        );
+    try {
+      if (mode === "login") {
+        const { error } = await onLogin(email, password);
+        if (error) setError(extractErrorMessage(error));
+      } else {
+        const { error } = await onRegister(email, password, username);
+        if (error) {
+          setError(extractErrorMessage(error));
+        } else {
+          setSuccess("Account created! Check your email to confirm, then sign in.");
+        }
+      }
+    } catch (e: any) {
+      setError(extractErrorMessage(e));
     }
     setLoading(false);
   };
@@ -72,9 +88,14 @@ export default function AuthScreen({
   const handleGoogle = async () => {
     setLoading(true);
     setError(null);
-    const { error } = await onGoogleLogin();
-    if (error) {
-      setError(error.message);
+    try {
+      const { error } = await onGoogleLogin();
+      if (error) {
+        setError(extractErrorMessage(error));
+        setLoading(false);
+      }
+    } catch (e: any) {
+      setError(extractErrorMessage(e));
       setLoading(false);
     }
   };
@@ -95,6 +116,7 @@ export default function AuthScreen({
         {/* Header */}
         <div className="mb-8 text-left">
           <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] mb-3 text-amber-500">
+            <span className="inline-block w-5 h-px rounded bg-amber-500" />
             WELCOME TO AUCTIONARENA.
           </p>
           <h1 className="text-[30px] sm:text-[36px] font-bold text-gray-900 leading-[1.05] tracking-[-0.04em] mb-2">
@@ -102,7 +124,7 @@ export default function AuthScreen({
               ? "Sign in to save\nyour legacy."
               : "Join the\nauction room."}
           </h1>
-          <p className="text-[13px] text-black-500">
+          <p className="text-[13px] text-gray-500">
             {mode === "login"
               ? "Your squads, purse, and history — all saved."
               : "Create an account to track every win, every crore."}
@@ -236,7 +258,7 @@ export default function AuthScreen({
         </div>
 
         {/* Toggle mode */}
-        <p className="text-center mt-5 text-[12px] text-black-500">
+        <p className="text-center mt-5 text-[12px] text-gray-500">
           {mode === "login"
             ? "New to the auction room?"
             : "Already have an account?"}{" "}
