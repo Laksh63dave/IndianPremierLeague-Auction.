@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { X, Trophy, LogOut, User, ChevronRight, Clock } from "lucide-react";
+import { X, Trophy, LogOut, ChevronRight, PlayCircle } from "lucide-react";
 import { useAuth, GameHistory } from "@/useAuth";
 
 const fontStyle = {
@@ -41,17 +41,34 @@ const teamLogos: Record<string, string> = {
 
 interface ProfileModalProps {
   onClose: () => void;
+  onResume?: (sessionId: string) => void;
 }
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-IN", {
+function formatDateTime(iso: string) {
+  return new Date(iso).toLocaleString("en-IN", {
     day: "numeric",
     month: "short",
-    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
   });
 }
 
-export default function ProfileModal({ onClose }: ProfileModalProps) {
+// Human-readable duration between created_at and updated_at, e.g. "2m played"
+function formatDuration(startIso: string, endIso: string) {
+  const ms = new Date(endIso).getTime() - new Date(startIso).getTime();
+  const totalSeconds = Math.max(0, Math.round(ms / 1000));
+  if (totalSeconds < 60) return `${totalSeconds}s played`;
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  if (minutes < 60) {
+    return seconds > 0 ? `${minutes}m ${seconds}s played` : `${minutes}m played`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const remMinutes = minutes % 60;
+  return remMinutes > 0 ? `${hours}h ${remMinutes}m played` : `${hours}h played`;
+}
+
+export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
   const { user, signOut, fetchGameHistory } = useAuth();
   const [history, setHistory] = useState<GameHistory[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
@@ -66,7 +83,7 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
 
   const email = user?.email || "";
   const provider = user?.app_metadata?.provider || "email";
-  const memberSince = user?.created_at ? formatDate(user.created_at) : "";
+  const memberSince = user?.created_at ? formatDateTime(user.created_at) : "";
 
   useEffect(() => {
     fetchGameHistory().then((data) => {
@@ -89,6 +106,8 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
     completedGames.length > 0
       ? (totalSpent / completedGames.length).toFixed(1)
       : "0";
+
+  const activeSession = history.find((g) => g.status === "active");
 
   return (
     <div
@@ -143,6 +162,32 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
             </div>
           </div>
 
+          {/* Continue auction banner */}
+          {activeSession && onResume && (
+            <div className="px-6 py-4 border-b border-black/[0.06]">
+              <button
+                onClick={() => onResume(activeSession.id)}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-all active:scale-[0.98] text-left"
+              >
+                <PlayCircle className="w-8 h-8 text-amber-500 flex-shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[12px] font-bold text-amber-700">
+                    Continue your auction
+                  </p>
+                  <p className="text-[10px] text-amber-600">
+                    {activeSession.team_name} · player{" "}
+                    {activeSession.player_index + 1} ·{" "}
+                    {formatDuration(
+                      activeSession.created_at,
+                      activeSession.updated_at
+                    )}
+                  </p>
+                </div>
+                <ChevronRight className="w-4 h-4 text-amber-500 flex-shrink-0" />
+              </button>
+            </div>
+          )}
+
           {/* Stats Row */}
           <div className="px-6 py-4 border-b border-black/[0.06]">
             <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mb-3">
@@ -151,15 +196,14 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
             <div className="grid grid-cols-3 gap-3">
               {[
                 { label: "Auctions", value: completedGames.length },
-                {
-                  label: "Avg Spend",
-                  value: `₹${avgSpend}Cr`,
-                },
+                { label: "Avg Spend", value: `₹${avgSpend}Cr` },
                 {
                   label: "Best Purse",
                   value:
                     completedGames.length > 0
-                      ? `₹${Math.max(...completedGames.map((g) => g.final_purse))}Cr`
+                      ? `₹${Math.max(
+                          ...completedGames.map((g) => g.final_purse)
+                        )}Cr`
                       : "—",
                 },
               ].map((stat) => (
@@ -202,6 +246,10 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
                   const color = teamColors[game.team_name] || "#f59e0b";
                   const logo = teamLogos[game.team_name];
                   const spent = +(120 - game.final_purse).toFixed(2);
+                  const duration = formatDuration(
+                    game.created_at,
+                    game.updated_at
+                  );
 
                   return (
                     <div
@@ -215,9 +263,7 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
                         }
                         className="w-full flex items-center gap-3 px-4 py-3 hover:bg-black/[0.03] transition text-left"
                       >
-                        <div
-                          className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden bg-white border border-black/[0.06] shadow-sm"
-                        >
+                        <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden bg-white border border-black/[0.06] shadow-sm">
                           {logo ? (
                             <img
                               src={logo}
@@ -235,9 +281,12 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
                           >
                             {game.team_name}
                           </p>
-                          <div className="flex items-center gap-2 mt-0.5">
+                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                             <span className="text-[9px] font-semibold text-gray-400">
-                              {formatDate(game.created_at)}
+                              {formatDateTime(game.created_at)}
+                            </span>
+                            <span className="text-[9px] font-semibold text-gray-400">
+                              · {duration}
                             </span>
                             <span
                               className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full ${
@@ -246,7 +295,9 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
                                   : "bg-amber-100 text-amber-700"
                               }`}
                             >
-                              {game.status}
+                              {game.status === "active"
+                                ? "in progress"
+                                : game.status}
                             </span>
                           </div>
                         </div>
@@ -265,40 +316,58 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
                         />
                       </button>
 
-                      {/* Expanded squad */}
-                      {isExpanded && game.squad_json?.length > 0 && (
+                      {/* Expanded squad + resume action */}
+                      {isExpanded && (
                         <div className="border-t border-black/[0.06] px-4 py-3">
-                          <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mb-2">
-                            Squad (spent ₹{spent}Cr)
-                          </p>
-                          <div className="space-y-1">
-                            {game.squad_json.map((p: any, i: number) => (
-                              <div
-                                key={i}
-                                className="flex items-center justify-between"
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span
-                                    className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                                      p.role === "Batsman"
-                                        ? "bg-blue-500"
-                                        : p.role === "Bowler"
-                                        ? "bg-red-500"
-                                        : p.role === "All-rounder"
-                                        ? "bg-emerald-500"
-                                        : "bg-amber-500"
-                                    }`}
-                                  />
-                                  <span className="text-[10px] text-gray-700 truncate">
-                                    {p.name}
-                                  </span>
-                                </div>
-                                <span className="text-[10px] font-bold text-emerald-600 flex-shrink-0 ml-2">
-                                  ₹{p.price}Cr
-                                </span>
+                          {game.squad_json?.length > 0 ? (
+                            <>
+                              <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mb-2">
+                                Squad so far (spent ₹{spent}Cr)
+                              </p>
+                              <div className="space-y-1 mb-2">
+                                {game.squad_json.map((p: any, i: number) => (
+                                  <div
+                                    key={i}
+                                    className="flex items-center justify-between"
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <span
+                                        className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                                          p.role === "Batsman"
+                                            ? "bg-blue-500"
+                                            : p.role === "Bowler"
+                                            ? "bg-red-500"
+                                            : p.role === "All-rounder"
+                                            ? "bg-emerald-500"
+                                            : "bg-amber-500"
+                                        }`}
+                                      />
+                                      <span className="text-[10px] text-gray-700 truncate">
+                                        {p.name}
+                                      </span>
+                                    </div>
+                                    <span className="text-[10px] font-bold text-emerald-600 flex-shrink-0 ml-2">
+                                      ₹{p.price}Cr
+                                    </span>
+                                  </div>
+                                ))}
                               </div>
-                            ))}
-                          </div>
+                            </>
+                          ) : (
+                            <p className="text-[11px] text-gray-400 italic mb-2">
+                              No players bought in this session yet.
+                            </p>
+                          )}
+
+                          {game.status === "active" && onResume && (
+                            <button
+                              onClick={() => onResume(game.id)}
+                              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-amber-500 text-white text-[12px] font-bold hover:bg-amber-600 transition active:scale-[0.98]"
+                            >
+                              <PlayCircle className="w-3.5 h-3.5" />
+                              Resume this auction
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>

@@ -1,9 +1,6 @@
 import { useState, useEffect } from "react";
 import { createClient, SupabaseClient, User, Session } from "@supabase/supabase-js";
 
-// ⚠️ Move these to .env.local in production:
-// NEXT_PUBLIC_SUPABASE_URL=...
-// NEXT_PUBLIC_SUPABASE_ANON_KEY=...   ← use the "anon" key, NOT the publishable key
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
