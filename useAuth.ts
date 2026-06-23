@@ -17,6 +17,12 @@ export type GameSession = {
   unsold_players: any[];
   created_at: string;
   updated_at: string;
+  // Missing fields resolved for structural consistency
+  teams_json: any[];
+  player_order: string[];
+  current_bid: number;
+  current_bidder: string | null;
+  timer_value: number;
 };
 
 export type GameHistory = {
@@ -27,6 +33,27 @@ export type GameHistory = {
   status: "active" | "completed";
   created_at: string;
 };
+
+// Deterministic seed randomizer export fixed
+export function seededShuffle(array: any[], seed: string): any[] {
+  const shuffled = [...array];
+  let m = shuffled.length, t, i;
+  
+  const charSum = seed.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  let randomValue = Math.sin(charSum) * 10000;
+  const pseudorandom = () => {
+    const x = Math.sin(randomValue++) * 10000;
+    return x - Math.floor(x);
+  };
+
+  while (m) {
+    i = Math.floor(pseudorandom() * m--);
+    t = shuffled[m];
+    shuffled[m] = shuffled[i];
+    shuffled[i] = t;
+  }
+  return shuffled;
+}
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -65,8 +92,6 @@ export function useAuth() {
 
     if (error) return { error };
 
-    // Attempt to upsert into users table — but don't fail signup if this errors.
-    // The users table may not exist yet, or RLS may be blocking anonymous inserts.
     if (data.user) {
       try {
         await supabase.from("users").upsert({
@@ -76,8 +101,7 @@ export function useAuth() {
           created_at: new Date().toISOString(),
         });
       } catch {
-        // Silently ignore — the auth account was created successfully.
-        // Set up your users table in Supabase if you want this to persist.
+        // Silently ignore configuration errors on custom table setups
       }
     }
 
@@ -96,10 +120,9 @@ export function useAuth() {
     await supabase.auth.signOut();
   };
 
-  const createGameSession = async (teamName: string): Promise<string | null> => {
+  const createGameSession = async (teamName: string, playerOrder: string[]): Promise<string | null> => {
     if (!user) return null;
 
-    // Close any previous active session first
     await supabase
       .from("game_sessions")
       .update({ status: "completed" })
@@ -116,6 +139,11 @@ export function useAuth() {
         status: "active",
         player_index: 0,
         unsold_players: [],
+        teams_json: [],
+        player_order: playerOrder,
+        current_bid: 2,
+        current_bidder: null,
+        timer_value: 10,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       })
@@ -126,15 +154,7 @@ export function useAuth() {
     return data.id;
   };
 
-  const updateGameSession = async (
-    sessionId: string,
-    updates: Partial<
-      Pick<
-        GameSession,
-        "final_purse" | "squad_json" | "status" | "player_index" | "unsold_players"
-      >
-    >
-  ) => {
+  const updateGameSession = async (sessionId: string, updates: Partial<GameSession>) => {
     await supabase
       .from("game_sessions")
       .update({ ...updates, updated_at: new Date().toISOString() })
@@ -150,6 +170,15 @@ export function useAuth() {
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .limit(1)
+      .maybeSingle();
+    return data ?? null;
+  };
+
+  const fetchSessionById = async (sessionId: string): Promise<GameSession | null> => {
+    const { data } = await supabase
+      .from("game_sessions")
+      .select("*")
+      .eq("id", sessionId)
       .maybeSingle();
     return data ?? null;
   };
@@ -178,6 +207,7 @@ export function useAuth() {
     createGameSession,
     updateGameSession,
     fetchActiveSession,
+    fetchSessionById,
     fetchGameHistory,
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { X, Trophy, LogOut, User, ChevronRight, Clock } from "lucide-react";
+import { X, Trophy, LogOut, ChevronRight } from "lucide-react";
 import { useAuth, GameHistory } from "@/useAuth";
 
 const fontStyle = {
@@ -41,6 +41,7 @@ const teamLogos: Record<string, string> = {
 
 interface ProfileModalProps {
   onClose: () => void;
+  onResume: (sessionIdToResume: string) => Promise<void>;
 }
 
 function formatDate(iso: string) {
@@ -51,7 +52,7 @@ function formatDate(iso: string) {
   });
 }
 
-export default function ProfileModal({ onClose }: ProfileModalProps) {
+export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
   const { user, signOut, fetchGameHistory } = useAuth();
   const [history, setHistory] = useState<GameHistory[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
@@ -209,14 +210,15 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
                       className="bg-black/[0.03] border border-black/[0.06] rounded-2xl overflow-hidden"
                     >
                       {/* Row */}
-                      <button
-                        onClick={() =>
-                          setExpandedGame(isExpanded ? null : game.id)
-                        }
-                        className="w-full flex items-center gap-3 px-4 py-3 hover:bg-black/[0.03] transition text-left"
-                      >
+                      <div className="w-full flex items-center gap-3 px-4 py-3 hover:bg-black/[0.03] transition text-left relative">
+                        <button
+                          onClick={() =>
+                            setExpandedGame(isExpanded ? null : game.id)
+                          }
+                          className="absolute inset-0 w-full h-full z-0"
+                        />
                         <div
-                          className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden bg-white border border-black/[0.06] shadow-sm"
+                          className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden bg-white border border-black/[0.06] shadow-sm relative z-10"
                         >
                           {logo ? (
                             <img
@@ -228,7 +230,7 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
                             <Trophy className="w-4 h-4 text-amber-500" />
                           )}
                         </div>
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 relative z-10">
                           <p
                             className="text-[12px] font-semibold truncate"
                             style={{ color }}
@@ -250,7 +252,7 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
                             </span>
                           </div>
                         </div>
-                        <div className="text-right flex-shrink-0">
+                        <div className="text-right flex-shrink-0 relative z-10">
                           <p className="text-[12px] font-bold text-emerald-600">
                             ₹{game.final_purse}Cr
                           </p>
@@ -258,12 +260,26 @@ export default function ProfileModal({ onClose }: ProfileModalProps) {
                             {game.squad_json?.length || 0} players
                           </p>
                         </div>
+                        
+                        {/* Dynamic Resume Trigger View Element Button Layout */}
+                        {game.status === "active" && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onResume(game.id);
+                            }}
+                            className="relative z-20 px-2.5 py-1 text-[10px] font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-lg transition ml-1 shrink-0"
+                          >
+                            Resume
+                          </button>
+                        )}
+
                         <ChevronRight
-                          className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform ${
+                          className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform relative z-10 ${
                             isExpanded ? "rotate-90" : ""
                           }`}
                         />
-                      </button>
+                      </div>
 
                       {/* Expanded squad */}
                       {isExpanded && game.squad_json?.length > 0 && (

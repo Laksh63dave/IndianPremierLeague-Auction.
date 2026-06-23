@@ -45,7 +45,7 @@ export default function AuthScreen({
     if (typeof err.message === "string" && err.message.trim()) return err.message;
     if (typeof err.error_description === "string") return err.error_description;
     if (typeof err.msg === "string") return err.msg;
-    // Last resort: stringify but never show raw "{}"
+    
     const stringified = JSON.stringify(err);
     return stringified === "{}" ? "Something went wrong. Please try again." : stringified;
   };
@@ -69,12 +69,12 @@ export default function AuthScreen({
     setLoading(true);
     try {
       if (mode === "login") {
-        const { error } = await onLogin(email, password);
-        if (error) setError(extractErrorMessage(error));
+        const res = await onLogin(email, password);
+        if (res?.error) setError(extractErrorMessage(res.error));
       } else {
-        const { error } = await onRegister(email, password, username);
-        if (error) {
-          setError(extractErrorMessage(error));
+        const res = await onRegister(email, password, username);
+        if (res?.error) {
+          setError(extractErrorMessage(res.error));
         } else {
           setSuccess("Account created! Check your email to confirm, then sign in.");
         }
@@ -89,9 +89,9 @@ export default function AuthScreen({
     setLoading(true);
     setError(null);
     try {
-      const { error } = await onGoogleLogin();
-      if (error) {
-        setError(extractErrorMessage(error));
+      const res = await onGoogleLogin();
+      if (res?.error) {
+        setError(extractErrorMessage(res.error));
         setLoading(false);
       }
     } catch (e: any) {
@@ -119,7 +119,7 @@ export default function AuthScreen({
             <span className="inline-block w-5 h-px rounded bg-amber-500" />
             WELCOME TO AUCTIONARENA.
           </p>
-          <h1 className="text-[30px] sm:text-[36px] font-bold text-gray-900 leading-[1.05] tracking-[-0.04em] mb-2">
+          <h1 className="text-[30px] sm:text-[36px] font-bold text-gray-900 leading-[1.05] tracking-[-0.04em] mb-2 whitespace-pre-line">
             {mode === "login"
               ? "Sign in to save\nyour legacy."
               : "Join the\nauction room."}
@@ -258,7 +258,7 @@ export default function AuthScreen({
         </div>
 
         {/* Toggle mode */}
-        <p className="text-center mt-5 text-[12px] text-gray-500">
+        <p className="text-center mt-5 text-[12px] text-white-500">
           {mode === "login"
             ? "New to the auction room?"
             : "Already have an account?"}{" "}
