@@ -1,27 +1,11 @@
 "use client";
 import { useState, useEffect, useMemo } from "react";
-import {
-  Zap,
-  Trophy,
-  ClipboardList,
-  LayoutGrid,
-  ChevronLeft,
-  Users,
-  Search,
-  Star,
-  ShieldCheck,
-  Banknote,
-  Target,
-  Laptop,
-  Briefcase,
-  Boxes,
-  User,
-} from "lucide-react";
+import { Zap, Trophy, ClipboardList, LayoutGrid, ChevronLeft, Users, Search, Star, ShieldCheck, Banknote, Target, Laptop, Briefcase, Boxes, User} from "lucide-react";
 import playersData from "@/players";
-import { useAuth, seededShuffle, GameSession } from "@/useAuth";
+import { shuffleArray } from "@/shuffle";
+import { useAuth } from "@/useAuth";
 import AuthScreen from "./AuthScreen";
 import ProfileModal from "./ProfileModal";
-import { Analytics } from "@vercel/analytics/next"
 
 const fontStyle = {
   fontFamily:
@@ -182,32 +166,39 @@ const CircularTimerSm = ({
   );
 };
 
-// Builds the role-ordered player pool (Batsman → Wicketkeeper → All-rounder
-// → Bowler) using a seed so the SAME sequence can be reconstructed later
-// purely from the seed string — no need to store all player objects in DB.
-function buildPlayerPool(seed: string) {
-  const roleOrder = ["Batsman", "Wicketkeeper", "All-rounder", "Bowler"];
-  return roleOrder.flatMap((role) =>
-    seededShuffle(
-      playersData.filter((p) => p.role === role),
-      seed + role
-    )
-  );
-}
-
 export default function Home() {
   const teamsUI = [
     { code: "MI", name: "Mumbai Indians", color: "#004BA0", bg: "#004BA0" },
-    { code: "RR", name: "Rajasthan Royals", color: "#dd0c83", bg: "#dd0c83" },
+    {
+      code: "RR",
+      name: "Rajasthan Royals",
+      color: "#dd0c83",
+      bg: "#dd0c83",
+    },
     {
       code: "RCB",
       name: "Royal Challengers Bangalore",
       color: "#ff0000",
       bg: "#ff0000",
     },
-    { code: "GT", name: "Gujarat Titans", color: "#0c2140", bg: "#0c2140" },
-    { code: "DC", name: "Delhi Capitals", color: "#05a3ff", bg: "#05a3ff" },
-    { code: "PBKS", name: "Punjab Kings", color: "#ed1b1b", bg: "#ed1b1b" },
+    {
+      code: "GT",
+      name: "Gujarat Titans",
+      color: "#0c2140",
+      bg: "#0c2140",
+    },
+    {
+      code: "DC",
+      name: "Delhi Capitals",
+      color: "#05a3ff",
+      bg: "#05a3ff",
+    },
+    {
+      code: "PBKS",
+      name: "Punjab Kings",
+      color: "#ed1b1b",
+      bg: "#ed1b1b",
+    },
     {
       code: "CSK",
       name: "Chennai Super Kings",
@@ -245,7 +236,6 @@ export default function Home() {
     signInWithGoogle,
     createGameSession,
     updateGameSession,
-    fetchSessionById,
   } = useAuth();
 
   // ─── UI STATE ─────────────────────────────────────────────────────────────────
@@ -259,18 +249,17 @@ export default function Home() {
   const [auctionStarted, setAuctionStarted] = useState(false);
   const [showMultiplayerAlert, setShowMultiplayerAlert] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
-  const [isResuming, setIsResuming] = useState(false);
-
-  // ─── SEED + PLAYER POOL ───────────────────────────────────────────────────────
-  // The seed determines the entire player sequence. A fresh auction gets a
-  // random seed; a resumed auction reuses the seed stored with the session
-  // (we store it as the session id itself, see commenceAuction/resumeSession).
-  const [seed, setSeed] = useState<string>("");
-  const [players, setPlayers] = useState<any[]>([]);
 
   // ─── AUCTION STATE ────────────────────────────────────────────────────────────
+  const [players] = useState(() => {
+    const roleOrder = ["Batsman", "Wicketkeeper", "All-rounder", "Bowler"];
+    return roleOrder.flatMap((role) =>
+      shuffleArray(playersData.filter((p) => p.role === role))
+    );
+  });
+
   const [index, setIndex] = useState(0);
-  const [bid, setBid] = useState(2);
+  const [bid, setBid] = useState(players[0]?.base || 2);
   const [timer, setTimer] = useState(10);
   const [sold, setSold] = useState(false);
   const [soldPlayer, setSoldPlayer] = useState<any>(null);
@@ -283,7 +272,7 @@ export default function Home() {
   const [showReq, setShowReq] = useState(false);
   const [auctionEnded, setAuctionEnded] = useState(false);
   const [showSetIntro, setShowSetIntro] = useState(false);
-  const [currentSet, setCurrentSet] = useState("");
+  const [currentSet, setCurrentSet] = useState(players[0]?.role || "");
   const [searchTerm, setSearchTerm] = useState("");
   const [showUnsoldModal, setShowUnsoldModal] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -294,7 +283,8 @@ export default function Home() {
     "🎙️ Welcome to the IPL 2026 Mega Auction room! The auctioneer has taken the podium. Raise your paddles, captains.",
   ]);
 
-  // Tracks the Supabase game_session row ID for the CURRENT auction.
+  // ─── SESSION TRACKING ─────────────────────────────────────────────────────────
+  // Tracks the Supabase game_session row ID for the current auction
   const [sessionId, setSessionId] = useState<string | null>(null);
 
   // ─── COMMENTARY ───────────────────────────────────────────────────────────────
@@ -385,43 +375,9 @@ export default function Home() {
     };
   }, [searchTerm]);
 
-  // ─── SAVE HELPER ──────────────────────────────────────────────────────────────
-  // Snapshots EVERYTHING needed to resume later: every team's purse/squad,
-  // the current player index, the live bid state, and unsold players.
-  // Called after every single sale — sold or unsold — so even a session
-  // played for 2 minutes leaves a fully resumable row.
-  const saveSnapshot = (overrides?: {
-    teamsSnapshot?: any[];
-    indexOverride?: number;
-    bidOverride?: number;
-    bidderOverride?: string | null;
-    timerOverride?: number;
-    unsoldOverride?: any[];
-    statusOverride?: "active" | "completed";
-  }) => {
-    if (!sessionId) return;
-    const teamsSnapshot = overrides?.teamsSnapshot ?? teams;
-    const userTeamSnap = teamsSnapshot.find((t: any) => t.isUser);
-
-    updateGameSession(sessionId, {
-      final_purse: userTeamSnap?.purse ?? 120,
-      squad_json: userTeamSnap?.squad ?? [],
-      teams_json: teamsSnapshot,
-      player_index: overrides?.indexOverride ?? index,
-      unsold_players: overrides?.unsoldOverride ?? unsoldPlayers,
-      current_bid: overrides?.bidOverride ?? bid,
-      current_bidder:
-        overrides?.bidderOverride !== undefined
-          ? overrides.bidderOverride
-          : currentBidder,
-      timer_value: overrides?.timerOverride ?? timer,
-      status: overrides?.statusOverride ?? "active",
-    });
-  };
-
   // ─── EFFECTS ──────────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!selectedTeam || isResuming) return;
+    if (!selectedTeam) return;
     const initTeams = iplTeams.map((t) => ({
       name: t,
       purse: 120,
@@ -448,15 +404,14 @@ export default function Home() {
       !auctionStarted ||
       teams.length === 0 ||
       auctionEnded ||
-      showSetIntro ||
-      players.length === 0
+      showSetIntro
     )
       return;
     const player = players[index];
     if (!player) return;
     const aiTeams = teams.filter((t) => !t.isUser);
     const ai = aiTeams[Math.floor(Math.random() * aiTeams.length)];
-    if (!ai || !canAddPlayer(ai, player)) return;
+    if (!canAddPlayer(ai, player)) return;
     if (currentBidder === ai.name) return;
 
     let increment = 0.25;
@@ -467,10 +422,14 @@ export default function Home() {
     let maxLimit = player.base * 2;
     if (player.rating >= 95) {
       maxLimit =
-        player.base >= 10 ? 24 + Math.random() * 5 : 14 + Math.random() * 3;
+        player.base >= 10
+          ? 24 + Math.random() * 5
+          : 14 + Math.random() * 3;
     } else if (player.rating >= 92) {
       maxLimit =
-        player.base >= 8 ? 16 + Math.random() * 4 : 11 + Math.random() * 2;
+        player.base >= 8
+          ? 16 + Math.random() * 4
+          : 11 + Math.random() * 2;
     } else if (player.rating >= 88) {
       maxLimit = 9 + Math.random() * 2;
     } else if (player.rating >= 85) {
@@ -483,7 +442,9 @@ export default function Home() {
     if (player.base === 2) chance += 0.2;
     else if (player.base === 1) chance += 0.1;
 
-    const count = ai.squad.filter((p: any) => p.role === player.role).length;
+    const count = ai.squad.filter(
+      (p: any) => p.role === player.role
+    ).length;
     const totalSquadCount = ai.squad.length;
     const neededPlayers = 15 - totalSquadCount;
 
@@ -534,7 +495,10 @@ export default function Home() {
       if (isShortOnRole) {
         isPanicMode = true;
         chance += 0.5;
-        maxLimit = Math.min(ai.purse - neededPlayers * 0.5, maxLimit + 5);
+        maxLimit = Math.min(
+          ai.purse - neededPlayers * 0.5,
+          maxLimit + 5
+        );
       }
     }
 
@@ -551,7 +515,8 @@ export default function Home() {
     if (bid >= maxLimit) return;
     if (Math.random() < 0.2) return;
 
-    const delay = timer <= 3 ? Math.random() * 400 : 700 + Math.random() * 800;
+    const delay =
+      timer <= 3 ? Math.random() * 400 : 700 + Math.random() * 800;
     const timeout = setTimeout(() => {
       const willBid = Math.random() < chance;
       if (willBid && ai.purse >= increment) {
@@ -570,7 +535,9 @@ export default function Home() {
 
         logCommentary(
           parseTemplate(
-            selectedPool[Math.floor(Math.random() * selectedPool.length)],
+            selectedPool[
+              Math.floor(Math.random() * selectedPool.length)
+            ],
             {
               bidder: ai.name,
               player: player.name,
@@ -589,9 +556,11 @@ export default function Home() {
     return () => {
       if (timeout) clearTimeout(timeout);
     };
-  }, [bid, index, timer, currentBidder, showSetIntro, auctionStarted, teams, players]);
+  }, [bid, index, timer, currentBidder, showSetIntro, auctionStarted, teams]);
 
   // ─── ACTIONS ──────────────────────────────────────────────────────────────────
+
+  // FIX: renamed inner `user` → `myTeam` to avoid shadowing auth `authUser`
   const increaseBid = () => {
     const myTeam = teams.find((t) => t.isUser);
     if (!myTeam || showSetIntro) return;
@@ -631,23 +600,12 @@ export default function Home() {
     setCurrentBidder(myTeam.name);
     setTimer(10);
     setHasBid(true);
-
-    // Live-save the bid state too — if the user closes the tab mid-bid,
-    // resume should restore them right where they left off.
-    saveSnapshot({
-      bidOverride: nextBidValue,
-      bidderOverride: myTeam.name,
-      timerOverride: 10,
-    });
   };
 
   const sellPlayer = () => {
     const current = players[index];
     if (!current) return;
     setSold(true);
-
-    let nextTeamsSnapshot = teams;
-    let nextUnsold = unsoldPlayers;
 
     if (hasBid && currentBidder) {
       setSoldPlayer({ ...current, price: bid });
@@ -659,48 +617,48 @@ export default function Home() {
 
       const pool = commentaryTemplates.sold;
       logCommentary(
-        parseTemplate(pool[Math.floor(Math.random() * pool.length)], {
-          player: current.name,
-          anthem: randomAnthem,
-          bid: bid,
-        })
+        parseTemplate(
+          pool[Math.floor(Math.random() * pool.length)],
+          { player: current.name, anthem: randomAnthem, bid: bid }
+        )
       );
 
-      nextTeamsSnapshot = teams.map((t) => {
-        if (t.name === currentBidder) {
-          return {
-            ...t,
-            purse: +(t.purse - bid).toFixed(2),
-            squad: [...t.squad, { ...current, price: bid }],
-          };
-        }
-        return t;
-      });
-      setTeams(nextTeamsSnapshot);
+      setTeams((prev) =>
+        prev.map((t) => {
+          if (t.name === currentBidder) {
+            const updatedTeam = {
+              ...t,
+              purse: +(t.purse - bid).toFixed(2),
+              squad: [...t.squad, { ...current, price: bid }],
+            };
+
+            // ── SAVE to Supabase when user's team buys a player ──────────
+            if (t.isUser && sessionId) {
+              updateGameSession(sessionId, {
+                final_purse: updatedTeam.purse,
+                squad_json: updatedTeam.squad,
+                player_index: index + 1,
+                unsold_players: unsoldPlayers,
+              });
+            }
+
+            return updatedTeam;
+          }
+          return t;
+        })
+      );
     } else {
       setSoldPlayer({ ...current, price: "UNSOLD" });
-      nextUnsold = [...unsoldPlayers, current];
-      setUnsoldPlayers(nextUnsold);
+      setUnsoldPlayers((prev) => [...prev, current]);
 
       const pool = commentaryTemplates.unsold;
       logCommentary(
-        parseTemplate(pool[Math.floor(Math.random() * pool.length)], {
-          player: current.name,
-          base: current.base,
-        })
+        parseTemplate(
+          pool[Math.floor(Math.random() * pool.length)],
+          { player: current.name, base: current.base }
+        )
       );
     }
-
-    // ── SAVE every single time a player is sold or goes unsold ─────────────
-    // This is what makes a 2-minute session show up correctly in history.
-    saveSnapshot({
-      teamsSnapshot: nextTeamsSnapshot,
-      indexOverride: index + 1,
-      unsoldOverride: nextUnsold,
-      bidOverride: players[index + 1]?.base || 2,
-      bidderOverride: null,
-      timerOverride: 10,
-    });
 
     window.setTimeout(() => {
       const nextIndex = index + 1;
@@ -708,12 +666,11 @@ export default function Home() {
       if (nextIndex >= players.length) {
         setAuctionEnded(true);
         setSold(false);
-        saveSnapshot({
-          teamsSnapshot: nextTeamsSnapshot,
-          indexOverride: nextIndex,
-          unsoldOverride: nextUnsold,
-          statusOverride: "completed",
-        });
+
+        // ── Mark session complete ─────────────────────────────────────────
+        if (sessionId) {
+          updateGameSession(sessionId, { status: "completed" });
+        }
         return;
       }
 
@@ -762,24 +719,10 @@ export default function Home() {
     setIsCountingDown(true);
     let count = 3;
 
-    // Fresh auction → fresh seed → fresh deterministic player order.
-    const newSeed =
-      Date.now().toString(36) + Math.random().toString(36).slice(2);
-    const pool = buildPlayerPool(newSeed);
-    setSeed(newSeed);
-    setPlayers(pool);
-
+    // ── Create Supabase session before countdown finishes ─────────────────
     if (authUser && selectedTeam) {
-      const id = await createGameSession(
-        selectedTeam,
-        pool.map((p) => p.name)
-      );
+      const id = await createGameSession(selectedTeam);
       setSessionId(id);
-      // Store the seed itself inside the unsold_players-adjacent field isn't
-      // ideal, so we instead persist it via team_name-independent approach:
-      // the seed is derivable from player_order length+order already stored,
-      // but to keep it simple & robust we also stash it client-side via the
-      // session id (see resumeSession — it rebuilds from player_order names).
     }
 
     const interval = setInterval(() => {
@@ -792,84 +735,6 @@ export default function Home() {
         setCountdownNum(count);
       }
     }, 1000);
-  };
-
-  // ─── RESUME ───────────────────────────────────────────────────────────────────
-  // Rebuilds the auction to the EXACT point it was left at: same player
-  // sequence (from player_order), same team purses/squads, same bid,
-  // same bidder, same timer, same index.
-  const resumeSession = async (sessionIdToResume: string) => {
-    setIsResuming(true);
-    setShowProfileModal(false);
-
-    const sess: GameSession | null = await fetchSessionById(
-      sessionIdToResume
-    );
-    if (!sess) {
-      setIsResuming(false);
-      return;
-    }
-
-    // Reconstruct the player pool in the EXACT saved order. We stored the
-    // order as a list of player names — map them back to full player
-    // objects from the static data file.
-    const nameToPlayer = new Map(playersData.map((p) => [p.name, p]));
-    const reconstructedPool = (sess.player_order || [])
-      .map((name) => nameToPlayer.get(name))
-      .filter(Boolean) as any[];
-
-    if (reconstructedPool.length === 0) {
-      // Fallback: if player_order is empty (older session), just start fresh
-      // logic is skipped — nothing to resume reliably.
-      setIsResuming(false);
-      return;
-    }
-
-    setPlayers(reconstructedPool);
-    setSessionId(sess.id);
-    setSelectedTeam(sess.team_name);
-    setSelectedTeamUI(
-      teamsUI.find((t) => t.name === sess.team_name)?.code || ""
-    );
-    if (!playerName.trim()) setPlayerName("Captain");
-
-    // Rebuild every team's state from the stored snapshot. If teams_json is
-    // empty (very first save didn't happen yet), fall back to fresh teams.
-    const restoredTeams =
-      sess.teams_json && sess.teams_json.length > 0
-        ? sess.teams_json
-        : iplTeams.map((t) => ({
-            name: t,
-            purse: 120,
-            squad: [],
-            isUser: t === sess.team_name,
-          }));
-    setTeams(restoredTeams);
-
-    setIndex(sess.player_index || 0);
-    setBid(
-      sess.current_bid && sess.current_bid > 0
-        ? sess.current_bid
-        : reconstructedPool[sess.player_index || 0]?.base || 2
-    );
-    setCurrentBidder(sess.current_bidder || null);
-    setHasBid(!!sess.current_bidder);
-    setTimer(sess.timer_value || 10);
-    setUnsoldPlayers(sess.unsold_players || []);
-    setCurrentSet(reconstructedPool[sess.player_index || 0]?.role || "");
-    setSold(false);
-    setSoldPlayer(null);
-    setAuctionEnded(false);
-    setShowSetIntro(false);
-    setShowBriefing(false);
-    setIsCountingDown(false);
-    setCommentary([
-      `📂 Resumed your auction — back where you left off, player ${
-        (sess.player_index || 0) + 1
-      } of ${reconstructedPool.length}.`,
-    ]);
-    setAuctionStarted(true);
-    setIsResuming(false);
   };
 
   // ─── DERIVED VALUES ───────────────────────────────────────────────────────────
@@ -887,8 +752,7 @@ export default function Home() {
   const isFavoriteActive = player && favorites.includes(player.name);
   const selectedTeamData = teamsUI.find((t) => t.code === selectedTeamUI);
   const activeColor = selectedTeamData ? selectedTeamData.color : "#ea580c";
-  const auctionProgressPct =
-    players.length > 0 ? Math.round((index / players.length) * 100) : 0;
+  const auctionProgressPct = Math.round((index / players.length) * 100);
 
   const glass =
     "bg-white/60 backdrop-blur-2xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]";
@@ -897,7 +761,7 @@ export default function Home() {
     "min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-emerald-50/30";
 
   // ─── AUTH GUARD ───────────────────────────────────────────────────────────────
-  if (authLoading || isResuming) {
+  if (authLoading) {
     return (
       <div
         className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-emerald-50/30 flex items-center justify-center"
@@ -932,12 +796,7 @@ export default function Home() {
             className="absolute top-1/3 left-1/3 w-[400px] h-[400px] rounded-full blur-[100px] transition-all duration-700"
             style={{
               backgroundColor: hoveredTeamUI
-                ? `${
-                    teamColors[
-                      teamsUI.find((t) => t.code === hoveredTeamUI)?.name ||
-                        ""
-                    ]
-                  }18`
+                ? `${teamColors[teamsUI.find((t) => t.code === hoveredTeamUI)?.name || ""]}18`
                 : `${activeColor}18`,
             }}
           />
@@ -1032,9 +891,7 @@ export default function Home() {
                     onMouseEnter={() => setHoveredTeamUI(team.code)}
                     onMouseLeave={() => setHoveredTeamUI(null)}
                     className={`relative flex flex-col items-center justify-center gap-1.5 px-1 py-2.5 sm:py-4 rounded-xl sm:rounded-2xl transition-all duration-300 overflow-hidden w-full ${
-                      active
-                        ? "border"
-                        : "border border-white/80 hover:border-white/90"
+                      active ? "border" : "border border-white/80 hover:border-white/90"
                     } bg-white/60 backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]`}
                     style={{
                       borderColor: active ? activeColor : "",
@@ -1203,10 +1060,7 @@ export default function Home() {
 
         {/* Profile modal */}
         {showProfileModal && (
-          <ProfileModal
-            onClose={() => setShowProfileModal(false)}
-            onResume={resumeSession}
-          />
+          <ProfileModal onClose={() => setShowProfileModal(false)} />
         )}
       </div>
     );
@@ -1283,7 +1137,7 @@ export default function Home() {
                 icon: Laptop,
                 color: "blue",
                 title: "Dev Note",
-                desc: "Built by a fan, for the fans. Your progress now saves automatically — close the tab anytime and resume later from your profile.",
+                desc: "Built by a fan, for the fans. If you spot a bug or have a killer feature idea, your feedback is the fuel that makes this better.",
               },
             ].map(({ icon: Icon, color, title, desc }) => (
               <div
@@ -1291,14 +1145,10 @@ export default function Home() {
                 className={`${glass} p-4 sm:p-6 rounded-xl sm:rounded-[24px] hover:bg-white/70 transition-all duration-300 text-left flex flex-row sm:flex-col items-start gap-4 sm:gap-0 sm:justify-between`}
               >
                 <div
-                  className={`w-8 h-8 sm:w-10 sm:h-10 bg-${color}-50 border border-${color}-${
-                    color === "amber" ? 200 : 100
-                  } rounded-lg sm:rounded-xl flex items-center justify-center sm:mb-5 shrink-0`}
+                  className={`w-8 h-8 sm:w-10 sm:h-10 bg-${color}-50 border border-${color}-${color === "amber" ? 200 : 100} rounded-lg sm:rounded-xl flex items-center justify-center sm:mb-5 shrink-0`}
                 >
                   <Icon
-                    className={`w-4 h-4 sm:w-5 sm:h-5 text-${color}-${
-                      color === "amber" ? 500 : 400
-                    }`}
+                    className={`w-4 h-4 sm:w-5 sm:h-5 text-${color}-${color === "amber" ? 500 : 400}`}
                   />
                 </div>
                 <div className="min-w-0 flex-1 sm:mt-1">
@@ -1373,10 +1223,7 @@ export default function Home() {
           </div>
         </div>
 
-        <footer
-          className="max-w-5xl mx-auto w-full mt-6 sm:mt-auto"
-          style={fontStyle}
-        >
+        <footer className="max-w-5xl mx-auto w-full mt-6 sm:mt-auto" style={fontStyle}>
           <div className="pt-4 border-t border-black/[0.06] flex flex-col sm:flex-row justify-between items-center gap-3 text-center sm:text-left">
             <div className="flex items-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500/60" />
@@ -1385,27 +1232,9 @@ export default function Home() {
               </span>
             </div>
             <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-widest">
-              <a
-                href="https://github.com/Laksh63dave"
-                target="_blank"
-                className="text-gray-400 hover:text-gray-900 transition-colors"
-              >
-                Github
-              </a>
-              <a
-                href="https://www.instagram.com/lakshhh_63/"
-                target="_blank"
-                className="text-gray-400 hover:text-pink-500 transition-colors"
-              >
-                Instagram
-              </a>
-              <a
-                href="https://www.linkedin.com/in/lakshdave18/"
-                target="_blank"
-                className="text-gray-400 hover:text-blue-500 transition-colors"
-              >
-                LinkedIn
-              </a>
+              <a href="https://github.com/Laksh63dave" target="_blank" className="text-gray-400 hover:text-gray-900 transition-colors">Github</a>
+              <a href="https://www.instagram.com/lakshhh_63/" target="_blank" className="text-gray-400 hover:text-pink-500 transition-colors">Instagram</a>
+              <a href="https://www.linkedin.com/in/lakshdave18/" target="_blank" className="text-gray-400 hover:text-blue-500 transition-colors">LinkedIn</a>
             </div>
             <div className="text-[9px] font-medium tracking-tight text-gray-400">
               © 2026 Laksh Dave. All rights reserved.
@@ -1533,6 +1362,7 @@ export default function Home() {
                   Active Set: {player?.role}
                 </span>
               </div>
+              {/* Profile button in auction header */}
               <button
                 onClick={() => setShowProfileModal(true)}
                 className={`${glass} rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-gray-600 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98]`}
@@ -1870,7 +1700,8 @@ export default function Home() {
                         currentBidder === userTeam?.name
                           ? "not-allowed"
                           : "pointer",
-                      opacity: currentBidder === userTeam?.name ? 0.85 : 1,
+                      opacity:
+                        currentBidder === userTeam?.name ? 0.85 : 1,
                     }}
                   >
                     {currentBidder === userTeam?.name
@@ -2072,27 +1903,9 @@ export default function Home() {
               </p>
             </div>
             <div className="flex items-center gap-6">
-              <a
-                href="https://github.com/Laksh63dave"
-                target="_blank"
-                className="text-gray-400 hover:text-gray-900 transition-all text-xs font-bold uppercase tracking-widest"
-              >
-                Github
-              </a>
-              <a
-                href="https://www.instagram.com/lakshhh_63/"
-                target="_blank"
-                className="text-gray-400 hover:text-pink-500 transition-all text-xs font-bold uppercase tracking-widest"
-              >
-                Instagram
-              </a>
-              <a
-                href="https://www.linkedin.com/in/lakshdave18/"
-                target="_blank"
-                className="text-gray-400 hover:text-blue-500 transition-all text-xs font-bold uppercase tracking-widest"
-              >
-                LinkedIn
-              </a>
+              <a href="https://github.com/Laksh63dave" target="_blank" className="text-gray-400 hover:text-gray-900 transition-all text-xs font-bold uppercase tracking-widest">Github</a>
+              <a href="https://www.instagram.com/lakshhh_63/" target="_blank" className="text-gray-400 hover:text-pink-500 transition-all text-xs font-bold uppercase tracking-widest">Instagram</a>
+              <a href="https://www.linkedin.com/in/lakshdave18/" target="_blank" className="text-gray-400 hover:text-blue-500 transition-all text-xs font-bold uppercase tracking-widest">LinkedIn</a>
             </div>
             <div className="text-[10px] text-gray-300 font-medium">
               © 2026 Laksh Dave. All rights reserved.
@@ -2402,10 +2215,7 @@ export default function Home() {
 
       {/* Profile modal — accessible from all screens */}
       {showProfileModal && (
-        <ProfileModal
-          onClose={() => setShowProfileModal(false)}
-          onResume={resumeSession}
-        />
+        <ProfileModal onClose={() => setShowProfileModal(false)} />
       )}
     </>
   );
