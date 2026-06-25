@@ -2068,7 +2068,7 @@ export default function Home() {
                 Instagram
               </a>
               <a
-                href="https://www.linkedin.com/in/lakshdave18/"
+                href="https://www.linkedin.com/in/laksh63dave"
                 target="_blank"
                 rel="noreferrer"
                 className="text-gray-400 hover:text-blue-500 transition-all text-xs font-bold uppercase tracking-widest"
