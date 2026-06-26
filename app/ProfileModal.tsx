@@ -192,7 +192,7 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
             ) : history.length === 0 ? (
               <div className="text-center py-8">
                 <Trophy className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                <p className="text-[12px] text-gray-400 italic">
+                <p className="text-[12px] text-black-400 italic">
                   No auctions yet. Start bidding!
                 </p>
               </div>
