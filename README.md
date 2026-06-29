@@ -151,10 +151,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 - [x] Player favourites and scouting
 - [x] Dynamic franchise theming
 - [x] Set-by-set auction progression
+- [x] Mobile-optimised layout
 - [ ] **Multiplayer** — real-time auction with up to 10 human players (in development)
 - [ ] Player value predictor (ML model — estimated fair value per player)
 - [ ] Post-auction team strength score and radar chart
-- [ ] Mobile-optimised layout
 - [ ] Match simulation after auction ends
 
 ---
