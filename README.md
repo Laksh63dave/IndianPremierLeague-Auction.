@@ -197,7 +197,7 @@ This is the most useful channel because it keeps everything tracked and public s
 
 If you don't have GitHub and just want to quickly tell me something, slide into my DMs:
 
-**[@lakshhh_63](https://www.instagram.com/lakshhh_63/)** on Instagram
+**[@lakshdave_](https://www.instagram.com/lakshdave_/)** on Instagram
 
 Drop a message with what you found or what you'd like to see. I check this regularly.
 
