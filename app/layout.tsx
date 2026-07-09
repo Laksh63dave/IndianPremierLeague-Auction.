@@ -14,10 +14,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "IPL Auction",
-    template: "%s | IPL Auction",
+    default: "AuctionArena.",
+    template: "%s | AuctionArena.",
   },
-  description: "The ultimate IPL Auction Simulator.",
+  description: "The ultimate cricket auction simulator.",
 };
 
 export default function RootLayout({
