@@ -21,6 +21,7 @@ import playersData from "@/players";
 import { useAuth, seededShuffle, type GameSession } from "@/useAuth";
 import AuthScreen from "./AuthScreen";
 import ProfileModal from "./ProfileModal";
+import { GlowingCards, GlowingCard } from "@/components/lightswind/glowing-cards"
 
 const fontStyle = {
   fontFamily:
@@ -1227,67 +1228,80 @@ export default function Home() {
           </div>
 
           {/* Info cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5 sm:mb-8">
+          <GlowingCards
+          enableGlow={true}
+          glowRadius={30}
+          glowOpacity={0.6}
+          animationDuration={400}
+          gap="0.75rem"
+          layoutClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+          className="mb-5 sm:mb-8"
+          >
             {[
               {
                 icon: Briefcase,
                 color: "amber",
+                glow: "#f59e0b",
                 title: "Advanced Scouting",
                 desc: 'Use the Search Sidebar to find your "Target Players." Mark them with a Star to trigger a visual alert when they hit the auction hammer.',
               },
               {
                 icon: Banknote,
                 color: "amber",
+                glow: "#f59e0b",
                 title: "The Vault",
                 desc: "₹120 Crore in your treasury. Use it wisely; every crore counts. Dominate or save to hunt the legends.",
               },
               {
                 icon: Target,
                 color: "red",
+                glow: "#ef4444",
                 title: "Outsmart the AI",
                 desc: "9 intelligent AI bots are programmed to steal your players. Beware of the Last-Second Snatch in the final 2 seconds.",
               },
               {
                 icon: Laptop,
                 color: "blue",
+                glow: "#3b82f6",
                 title: "Dev Note",
                 desc: "Built by a fan, for the fans. Your progress now saves automatically — close the tab anytime and resume later from your profile.",
               },
-            ].map(({ icon: Icon, color, title, desc }) => (
+            ].map(({ icon: Icon, color, glow, title, desc }) => (
+            <GlowingCard
+            key={title}
+            glowColor={glow}
+            className={`${glass} p-4 sm:p-6 rounded-xl sm:rounded-[24px] hover:bg-white/70 transition-all duration-300 text-left flex flex-row sm:flex-col items-start gap-4 sm:gap-0 sm:justify-between`}
+            >
               <div
-                key={title}
-                className={`${glass} p-4 sm:p-6 rounded-xl sm:rounded-[24px] hover:bg-white/70 transition-all duration-300 text-left flex flex-row sm:flex-col items-start gap-4 sm:gap-0 sm:justify-between`}
+              className={`w-8 h-8 sm:w-10 sm:h-10 border rounded-lg sm:rounded-xl flex items-center justify-center sm:mb-5 shrink-0 ${
+                color === "amber"
+                ? "bg-amber-50 border-amber-200"
+                : color === "red"
+                ? "bg-red-50 border-red-100"
+                : "bg-blue-50 border-blue-100"
+              }`} 
               >
-                <div
-                  className={`w-8 h-8 sm:w-10 sm:h-10 border rounded-lg sm:rounded-xl flex items-center justify-center sm:mb-5 shrink-0 ${
-                    color === "amber"
-                      ? "bg-amber-50 border-amber-200"
-                      : color === "red"
-                      ? "bg-red-50 border-red-100"
-                      : "bg-blue-50 border-blue-100"
-                  }`}
-                >
-                  <Icon
-                    className={`w-4 h-4 sm:w-5 sm:h-5 ${
-                      color === "amber"
-                        ? "text-amber-500"
-                        : color === "red"
-                        ? "text-red-400"
-                        : "text-blue-400"
-                    }`}
-                  />
-                </div>
-                <div className="min-w-0 flex-1 sm:mt-1">
-                  <h3 className="text-[11px] font-bold tracking-widest uppercase text-gray-800 mb-1 sm:mb-2">
-                    {title}
+                <Icon
+                className={`w-4 h-4 sm:w-5 sm:h-5 ${
+                color === "amber"
+                ? "text-amber-500"
+                : color === "red"
+                ? "text-red-400"
+                : "text-blue-400"
+              }`}
+              />
+              </div>
+              <div className="min-w-0 flex-1 sm:mt-1">
+                <h3 className="text-[11px] font-bold tracking-widest uppercase text-gray-800 mb-1 sm:mb-2">
+                  {title}
                   </h3>
                   <p className="text-gray-500 text-xs leading-relaxed font-medium">
                     {desc}
                   </p>
-                </div>
               </div>
+            </GlowingCard>
             ))}
-          </div>
+          </GlowingCards>
 
           {/* Blueprint + sequence */}
           <div className="flex flex-col md:flex-row gap-2.5 mb-8 sm:mb-12">
