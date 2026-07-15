@@ -759,7 +759,7 @@ export default function Home() {
           clearInterval(interval);
           setIsCountingDown(false);
           setAuctionStarted(true);
-          return 3; // Reset for next time
+          return 3; 
         }
         return prev - 1;
       });
@@ -877,7 +877,6 @@ export default function Home() {
     );
   }
 
-  // screen1 - team selection and name input.
   if (!selectedTeam) {
     return (
       <div
@@ -903,7 +902,6 @@ export default function Home() {
         </div>
 
         <div className="relative z-10 w-full max-w-xl">
-          // profile button.
           <div className="absolute -top-2 right-0">
             <button
               onClick={() => setShowProfileModal(true)}
@@ -928,7 +926,6 @@ export default function Home() {
             </button>
           </div>
 
-          // header.
           <div className="mb-8 sm:mb-10 text-left pt-10 sm:pt-8">
             <p
               className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] mb-3 transition-colors duration-500"
@@ -948,7 +945,6 @@ export default function Home() {
             </p>
           </div>
 
-          // name input.
           <div className="mb-6 sm:mb-8 text-left relative">
             <div className="flex justify-between items-center mb-2">
               <label className="block text-[12px] font-semibold uppercase tracking-[0.04em]">
@@ -973,7 +969,6 @@ export default function Home() {
             />
           </div>
 
-          // team grid.
           <div className="mb-5 sm:mb-6 text-left">
             <div className="flex justify-between items-center mb-3">
               <label className="block text-[12px] font-semibold uppercase tracking-[0.04em]">
@@ -1051,7 +1046,6 @@ export default function Home() {
             </div>
           </div>
 
-          // selected team info card.
           <div
             className={`${glass} rounded-2xl flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 mb-5 sm:mb-6 transition-all duration-500 text-left`}
             style={{ borderColor: selectedTeamData ? `${activeColor}33` : "" }}
@@ -1105,7 +1099,6 @@ export default function Home() {
             )}
           </div>
 
-          // cta section.
           <div className="flex gap-3">
             <button
               disabled={!isFormValid}
@@ -1134,7 +1127,6 @@ export default function Home() {
           </div>
         </div>
 
-        // multiplayer modal.
         {showMultiplayerAlert && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/20 backdrop-blur-md px-4">
             <div
@@ -1160,7 +1152,6 @@ export default function Home() {
           </div>
         )}
 
-        // profile modal.
         {showProfileModal && (
           <ProfileModal
             onClose={() => setShowProfileModal(false)}
@@ -1171,7 +1162,6 @@ export default function Home() {
     );
   }
 
-  // screen2 - rules and regulations screen.
   if (showBriefing) {
     return (
       <div
@@ -1337,7 +1327,6 @@ export default function Home() {
             </div>
           </div>
 
-          // start button.
           <div className="flex justify-center mb-2">
             <button
               onClick={commenceAuction}
@@ -1398,7 +1387,6 @@ export default function Home() {
     );
   }
 
-  // screen3 - countdown screen.
   if (isCountingDown) {
     return (
       <div
@@ -1427,7 +1415,6 @@ export default function Home() {
     );
   }
 
-  // screen4 - main auction screen.
   const roleBadgeClass =
     player?.role === "Batsman"
       ? "bg-blue-100 text-blue-700 border border-blue-200"
@@ -1463,7 +1450,6 @@ export default function Home() {
           />
         </div>
 
-        // desktop header.
         <div className="max-w-[1400px] mx-auto mb-3 sm:mb-4">
           <div className="hidden lg:flex items-center justify-between">
             <div
@@ -1534,7 +1520,6 @@ export default function Home() {
             </div>
           </div>
 
-          // mobile header.
           <div className="flex lg:hidden items-center gap-2">
             <div className={`${glass} rounded-xl flex flex-1 overflow-hidden`}>
               <div className="px-3 py-2 border-r border-black/[0.06] flex-1">
@@ -1585,7 +1570,6 @@ export default function Home() {
             </div>
           </div>
 
-          // mobile progress bar.
           <div className="flex lg:hidden items-center gap-2 mt-2">
             <span className="text-[9px] text-gray-500 font-semibold whitespace-nowrap">
               player no. {index + 1}/{players.length}
@@ -1602,7 +1586,6 @@ export default function Home() {
           </div>
         </div>
 
-        // three-column layout.
         <div className="max-w-[1400px] mx-auto flex gap-3">
           {/* Scout sidebar */}
           <div
@@ -1693,7 +1676,6 @@ export default function Home() {
             </div>
           </div>
 
-          // main auction section.
           <div
             className={`flex-1 flex-col items-center justify-center gap-3 hidden lg:flex ${
               mobileTab === "auction" ? "!flex" : ""
@@ -1732,7 +1714,6 @@ export default function Home() {
               </div>
             ) : (
               <>
-                // player card.
                 <div
                   className={`w-full max-w-lg rounded-[32px] p-7 sm:p-9 text-center transition-all duration-500 ${glass}`}
                   style={{
@@ -1864,7 +1845,6 @@ export default function Home() {
                   </button>
                 </div>
 
-                // commentary box section.
                 <div
                   className={`w-full max-w-lg rounded-2xl p-4 text-left relative overflow-hidden ${glass}`}
                   style={{ height: "112px" }}
@@ -1913,7 +1893,6 @@ export default function Home() {
             )}
           </div>
 
-          // squad sidebar.
           <div
             className={`w-[200px] overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl hidden lg:block ${
               mobileTab === "squad"
@@ -2006,7 +1985,6 @@ export default function Home() {
           </div>
         </div>
 
-        // mobile bottom navigation.
         <div
           className={`fixed bottom-0 left-0 right-0 z-30 lg:hidden ${glass} rounded-none border-x-0 border-b-0`}
         >
@@ -2085,8 +2063,6 @@ export default function Home() {
           </div>
         </footer>
       </div>
-
-      // overlays.
 
       {sold && soldPlayer && (
         <div
@@ -2385,7 +2361,6 @@ export default function Home() {
         </div>
       )}
 
-      // profile modal for all screen sizes.
       {showProfileModal && (
         <ProfileModal
           onClose={() => setShowProfileModal(false)}
