@@ -566,6 +566,12 @@ export default function Home() {
         setCurrentBidder(ai.name);
         setTimer(10);
         setHasBid(true);
+
+        saveSnapshot({
+          bidOverride: nextBidValue,
+          bidderOverride: ai.name,
+          timerOverride: 10,
+        });
       }
     }, delay);
     return () => {
@@ -746,9 +752,11 @@ export default function Home() {
     setPlayers(pool);
 
     if (authUser && selectedTeam) {
+      // FIX 2: Pass 'teams' array so the database is populated accurately from the start
       const id = await createGameSession(
         selectedTeam,
-        pool.map((p) => p.name)
+        pool.map((p) => p.name),
+        teams 
       );
       setSessionId(id);
     }

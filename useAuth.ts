@@ -17,7 +17,6 @@ export type GameSession = {
   unsold_players: any[];
   created_at: string;
   updated_at: string;
-  // Missing fields resolved for structural consistency
   teams_json: any[];
   player_order: string[];
   current_bid: number;
@@ -34,7 +33,6 @@ export type GameHistory = {
   created_at: string;
 };
 
-// Deterministic seed randomizer export fixed
 export function seededShuffle(array: any[], seed: string): any[] {
   const shuffled = [...array];
   let m = shuffled.length, t, i;
@@ -104,7 +102,6 @@ export function useAuth() {
         // Silently ignore configuration errors on custom table setups
       }
     }
-
     return { error: null };
   };
 
@@ -120,14 +117,17 @@ export function useAuth() {
     await supabase.auth.signOut();
   };
 
-  const createGameSession = async (teamName: string, playerOrder: string[]): Promise<string | null> => {
+  // FIX 1: Add teamsData to correctly initialize the database record immediately
+  const createGameSession = async (teamName: string, playerOrder: string[], teamsData: any[]): Promise<string | null> => {
     if (!user) return null;
 
-    await supabase
+    const { error: updateError } = await supabase
       .from("game_sessions")
       .update({ status: "completed" })
       .eq("user_id", user.id)
       .eq("status", "active");
+
+    if (updateError) console.error("Supabase Update Error:", updateError);
 
     const { data, error } = await supabase
       .from("game_sessions")
@@ -139,7 +139,7 @@ export function useAuth() {
         status: "active",
         player_index: 0,
         unsold_players: [],
-        teams_json: [],
+        teams_json: teamsData, // Pass the initial teams structure here
         player_order: playerOrder,
         current_bid: 2,
         current_bidder: null,
@@ -150,20 +150,25 @@ export function useAuth() {
       .select("id")
       .single();
 
-    if (error || !data) return null;
+    if (error) {
+      console.error("Supabase Insert Error (Check your RLS Policies!):", error);
+      return null;
+    }
     return data.id;
   };
 
   const updateGameSession = async (sessionId: string, updates: Partial<GameSession>) => {
-    await supabase
+    const { error } = await supabase
       .from("game_sessions")
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq("id", sessionId);
+    
+    if (error) console.error("Supabase Update Session Error:", error);
   };
 
   const fetchActiveSession = async (): Promise<GameSession | null> => {
     if (!user) return null;
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("game_sessions")
       .select("*")
       .eq("user_id", user.id)
@@ -171,26 +176,32 @@ export function useAuth() {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+      
+    if (error) console.error("Supabase Fetch Active Error:", error);
     return data ?? null;
   };
 
   const fetchSessionById = async (sessionId: string): Promise<GameSession | null> => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("game_sessions")
       .select("*")
       .eq("id", sessionId)
       .maybeSingle();
+      
+    if (error) console.error("Supabase Fetch ID Error:", error);
     return data ?? null;
   };
 
   const fetchGameHistory = async (): Promise<GameHistory[]> => {
     if (!user) return [];
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("game_sessions")
       .select("id, team_name, final_purse, squad_json, status, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
       .limit(10);
+      
+    if (error) console.error("Supabase Fetch History Error:", error);
     return data ?? [];
   };
 
