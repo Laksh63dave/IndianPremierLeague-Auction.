@@ -33,25 +33,25 @@ export default function MatchSummaryModal({
 
   const pressQuestions = isUserWinner
     ? [
-        {
-          q: "What was the game plan that secured this massive victory?",
-          options: [
-            { text: "We backed our skills and played fearlessly!", effect: "Team Morale +15%" },
-            { text: "Bowlers executed the death overs to perfection.", effect: "Bowling Confidence +10%" },
-            { text: "Just another day at the office. We move forward.", effect: "Focus Maintained" },
-          ],
-        },
-      ]
+      {
+        q: "What was the game plan that secured this massive victory?",
+        options: [
+          { text: "We backed our skills and played fearlessly!", effect: "Team Morale +15%" },
+          { text: "Bowlers executed the death overs to perfection.", effect: "Bowling Confidence +10%" },
+          { text: "Just another day at the office. We move forward.", effect: "Focus Maintained" },
+        ],
+      },
+    ]
     : [
-        {
-          q: "Tough match out there today. Where did the game slip away?",
-          options: [
-            { text: "We fell short in the middle overs, but we'll bounce back!", effect: "Resilience +10%" },
-            { text: "We need more discipline with the ball.", effect: "Tactical Review" },
-            { text: "Full credit to the opposition, they outplayed us.", effect: "Sportsmanship High" },
-          ],
-        },
-      ];
+      {
+        q: "Tough match out there today. Where did the game slip away?",
+        options: [
+          { text: "We fell short in the middle overs, but we'll bounce back!", effect: "Resilience +10%" },
+          { text: "We need more discipline with the ball.", effect: "Tactical Review" },
+          { text: "Full credit to the opposition, they outplayed us.", effect: "Sportsmanship High" },
+        ],
+      },
+    ];
 
   const handleSelectAnswer = (effect: string) => {
     soundEngine.playPopSound(700);
@@ -100,7 +100,7 @@ export default function MatchSummaryModal({
             <tbody className="divide-y divide-black/[0.03]">
               {inn.batters.map((b, idx) => {
                 if (b.balls === 0 && !b.isOut) return null;
-                const sr = +( (b.runs / Math.max(1, b.balls)) * 100 ).toFixed(1);
+                const sr = +((b.runs / Math.max(1, b.balls)) * 100).toFixed(1);
                 return (
                   <tr key={idx} className="hover:bg-black/[0.02]">
                     <td className="py-2 font-bold text-gray-900 flex items-center gap-1">
@@ -144,7 +144,7 @@ export default function MatchSummaryModal({
                 {inn.bowlers.map((bw, idx) => {
                   if (bw.overs === 0 && bw.ballsInCurrentOver === 0) return null;
                   const totalOvers = bw.overs + (bw.ballsInCurrentOver ? bw.ballsInCurrentOver / 6 : 0);
-                  const econ = +( bw.runsConceded / Math.max(0.1, totalOvers) ).toFixed(2);
+                  const econ = +(bw.runsConceded / Math.max(0.1, totalOvers)).toFixed(2);
                   return (
                     <tr key={idx} className="hover:bg-black/[0.02]">
                       <td className="py-2 font-bold text-gray-900">{bw.player.name}</td>
@@ -175,11 +175,10 @@ export default function MatchSummaryModal({
               soundEngine.playPopSound(500);
               setActiveTab("summary");
             }}
-            className={`flex-1 py-2 rounded-xl text-xs font-extrabold transition-all ${
-              activeTab === "summary"
+            className={`flex-1 py-2 rounded-xl text-xs font-extrabold transition-all ${activeTab === "summary"
                 ? "bg-white text-gray-900 shadow-sm"
                 : "text-gray-500 hover:text-gray-900"
-            }`}
+              }`}
           >
             Summary & POTM
           </button>
@@ -188,11 +187,10 @@ export default function MatchSummaryModal({
               soundEngine.playPopSound(500);
               setActiveTab("inn1");
             }}
-            className={`flex-1 py-2 rounded-xl text-xs font-extrabold transition-all ${
-              activeTab === "inn1"
+            className={`flex-1 py-2 rounded-xl text-xs font-extrabold transition-all ${activeTab === "inn1"
                 ? "bg-white text-gray-900 shadow-sm"
                 : "text-gray-500 hover:text-gray-900"
-            }`}
+              }`}
           >
             1st Innings
           </button>
@@ -201,11 +199,10 @@ export default function MatchSummaryModal({
               soundEngine.playPopSound(500);
               setActiveTab("inn2");
             }}
-            className={`flex-1 py-2 rounded-xl text-xs font-extrabold transition-all ${
-              activeTab === "inn2"
+            className={`flex-1 py-2 rounded-xl text-xs font-extrabold transition-all ${activeTab === "inn2"
                 ? "bg-white text-gray-900 shadow-sm"
                 : "text-gray-500 hover:text-gray-900"
-            }`}
+              }`}
           >
             2nd Innings
           </button>

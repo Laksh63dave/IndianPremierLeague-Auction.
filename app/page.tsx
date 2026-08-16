@@ -58,8 +58,13 @@ import {
 import { MatchPlayer } from "@/lib/matchEngine";
 import {
   OFFICIAL_2026_SQUADS,
+  IPL_2026_OFFICIAL_SQUADS,
+  PEAK_ERA_SQUADS,
+  IPL_2026_METADATA,
   PEAK_ERA_METADATA,
+  getTournamentSquads,
 } from "@/lib/official2026Squads";
+import SquadLineupBuilder from "@/components/SquadLineupBuilder";
 import {
   saveCompletedTournament,
   buildTournamentHistoryRecord,
@@ -361,6 +366,7 @@ export default function Home() {
   const [activeMatchResult, setActiveMatchResult] = useState<any | null>(null);
   const [userPlayingXI, setUserPlayingXI] = useState<MatchPlayer[]>([]);
   const [userImpactSubs, setUserImpactSubs] = useState<MatchPlayer[]>([]);
+  const [tournamentType, setTournamentType] = useState<"ipl2026" | "peak">("ipl2026");
   const [playoffs, setPlayoffs] = useState<PlayoffBracket | null>(null);
   const [tournamentPlayerStats, setTournamentPlayerStats] = useState<Record<string, PlayerTournamentStats>>({});
 
@@ -1297,19 +1303,28 @@ export default function Home() {
   const auctionProgressPct =
     players.length > 0 ? Math.round((index / players.length) * 100) : 0;
 
-  // Start Quick Tournament Mode with Official 2026 Rosters
-  const startQuickTournamentMode = (teamName: string, captainName: string) => {
+  // Start Quick Tournament Mode with 2026 or Peak Rosters
+  const startQuickTournamentMode = (
+    teamName: string,
+    captainName: string,
+    customXI?: MatchPlayer[],
+    customSubs?: MatchPlayer[],
+    chosenType: "ipl2026" | "peak" = tournamentType
+  ) => {
     if (!teamName || !captainName.trim()) {
       showToast("warning", "Captain Name Required", "Please enter your Director / Captain name to take the field.");
       return;
     }
     soundEngine.playPopSound(900);
+    setTournamentType(chosenType);
 
-    // Initialize all 10 teams with their official 2026 rosters
+    const squadRosters = getTournamentSquads(chosenType);
+
+    // Initialize all 10 teams with their authentic squads
     const officialTeams = iplTeams.map((t) => ({
       name: t,
       purse: 0,
-      squad: OFFICIAL_2026_SQUADS[t] || [],
+      squad: squadRosters[t] || [],
       isUser: t === teamName,
     }));
     setTeams(officialTeams);
@@ -1318,9 +1333,12 @@ export default function Home() {
     setSelectedTeamUI(code);
     setPlayerName(captainName.trim());
 
-    const userSquad = OFFICIAL_2026_SQUADS[teamName] || [];
-    setUserPlayingXI(userSquad.slice(0, 11));
-    setUserImpactSubs(userSquad.slice(11));
+    const userSquad = squadRosters[teamName] || [];
+    const initialXI = customXI && customXI.length === 11 ? customXI : userSquad.slice(0, 11);
+    const initialSubs = customSubs && customSubs.length === 4 ? customSubs : userSquad.slice(11, 15);
+
+    setUserPlayingXI(initialXI);
+    setUserImpactSubs(initialSubs);
 
     const generatedFixtures = generateTournamentFixtures(teamName, iplTeams);
     const initialStandings = initializeStandings(iplTeams);
@@ -1339,7 +1357,7 @@ export default function Home() {
     showToast(
       "success",
       `${teamName} Tournament Ready!`,
-      `Official 2026 roster loaded. 14-match season is live!`
+      `${chosenType === "ipl2026" ? "IPL 2026 Official Squad" : "Peak Era Legends"} roster loaded. 14-match season is live!`
     );
   };
 
@@ -1356,7 +1374,7 @@ export default function Home() {
     const myTeamSquad = userTeam?.squad || [];
 
     setUserPlayingXI(myTeamSquad.slice(0, 11));
-    setUserImpactSubs(myTeamSquad.slice(11));
+    setUserImpactSubs(myTeamSquad.slice(11, 15));
     setFixtures(generatedFixtures);
     setStandings(initialStandings);
     setTournamentPlayerStats(initialStats);
@@ -1440,8 +1458,9 @@ export default function Home() {
     soundEngine.playSoldFanfare(true);
 
     const squadsMap: Record<string, MatchPlayer[]> = {};
+    const squadRosters = getTournamentSquads(tournamentType);
     iplTeams.forEach((t) => {
-      squadsMap[t] = OFFICIAL_2026_SQUADS[t] || [];
+      squadsMap[t] = squadRosters[t] || [];
     });
     if (userTeam && selectedTeam) {
       squadsMap[selectedTeam] = userTeam.squad;
@@ -1558,18 +1577,18 @@ export default function Home() {
   }, [userTeam, isSquadValid]);
 
   const glass =
-    "bg-white/70 backdrop-blur-2xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] text-gray-900";
-  const glassDim = "bg-white/50 backdrop-blur-xl border border-white/60 shadow-sm text-gray-700";
+    "liquid-glass rounded-3xl p-6 shadow-xl text-gray-900 border border-white/80";
+  const glassDim = "liquid-glass-dim rounded-2xl p-4 shadow-sm text-gray-700 border border-white/60";
   const pageBg =
-    "min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-amber-50/20 text-gray-900";
+    "min-h-screen bg-slate-50 text-gray-900";
 
   if (authLoading || isResuming) {
     return (
       <div
-        className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-emerald-50/30 flex items-center justify-center"
+        className="min-h-screen bg-slate-50 flex items-center justify-center"
         style={fontStyle}
       >
-        <div className="w-9 h-9 border-4 border-amber-500 border-t-transparent rounded-full animate-spin shadow-lg" />
+        <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin shadow-md shadow-amber-500/20" />
       </div>
     );
   }
@@ -1588,29 +1607,29 @@ export default function Home() {
   if (!auctionStarted && gameMode === "auction" && !showBriefing && !isCountingDown && appLandingView === "modes") {
     return (
       <div
-        className={`${pageBg} flex flex-col justify-between p-4 sm:p-6 md:p-8 relative overflow-hidden selection:bg-amber-500/20`}
+        className={`${pageBg} flex flex-col justify-between p-4 sm:p-6 md:p-8 relative overflow-hidden selection:bg-amber-500/20 font-sans`}
         style={fontStyle}
       >
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
         {/* Ambient Glows */}
         <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-          <div className="absolute top-[-15%] left-[-10%] w-[600px] h-[600px] rounded-full bg-amber-400/15 blur-[140px] animate-pulse" />
-          <div className="absolute bottom-[-15%] right-[-10%] w-[600px] h-[600px] rounded-full bg-indigo-500/15 blur-[140px] animate-pulse" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] rounded-full bg-blue-400/10 blur-[160px]" />
+          <div className="absolute top-[-15%] left-[-10%] w-[600px] h-[600px] rounded-full bg-amber-200/40 blur-[150px]" />
+          <div className="absolute bottom-[-15%] right-[-10%] w-[600px] h-[600px] rounded-full bg-indigo-200/30 blur-[150px]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] rounded-full bg-blue-200/30 blur-[180px]" />
         </div>
 
         {/* Top Navbar */}
-        <header className="max-w-6xl mx-auto w-full flex items-center justify-between pt-1">
+        <header className="max-w-6xl mx-auto w-full flex items-center justify-between pt-1 font-sans">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-500 flex items-center justify-center shadow-md shadow-amber-500/20 text-white font-black text-xs">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center shadow-md shadow-amber-500/20 text-white font-extrabold text-sm">
               AA
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[12px] font-black uppercase tracking-widest text-gray-900">
-                AuctionArena.
+              <span className="text-sm font-extrabold uppercase tracking-wider text-gray-900">
+                AuctionArena<span className="text-amber-500">.</span>
               </span>
-              <span className="text-[9px] font-extrabold uppercase tracking-widest text-amber-600 bg-amber-500/10 border border-amber-500/25 px-2.5 py-0.5 rounded-full">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
                 Season 2026
               </span>
             </div>
@@ -1619,35 +1638,33 @@ export default function Home() {
           <div className="flex items-center gap-2.5">
             <button
               onClick={toggleSound}
-              className={`${glass} rounded-2xl p-2.5 text-gray-600 hover:text-gray-900 transition-all hover:scale-105 active:scale-95 shadow-sm`}
+              className="bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs w-9 h-9 rounded-xl text-gray-600 hover:text-gray-900 transition-all hover:scale-105 active:scale-95 flex items-center justify-center shrink-0"
               title={isMuted ? "Unmute Audio" : "Mute Audio"}
             >
               {isMuted ? (
                 <VolumeX className="w-4 h-4 text-gray-400" />
               ) : (
-                <Volume2 className="w-4 h-4 text-amber-500" />
+                <Volume2 className="w-4 h-4 text-amber-600" />
               )}
             </button>
             <button
               onClick={() => setShowProfileModal(true)}
-              className={`${glass} rounded-2xl px-3.5 py-2 flex items-center gap-2 text-[11px] font-bold text-gray-700 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-sm`}
+              className="bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs px-3.5 py-2 rounded-xl flex items-center gap-2 text-[11px] font-bold text-gray-700 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider h-9"
             >
-              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="text-white font-bold text-[8px] uppercase">
-                  {(
-                    authUser.user_metadata?.username ||
-                    authUser.user_metadata?.full_name ||
-                    authUser.email ||
-                    "U"
-                  )[0]}
-                </span>
+              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0 shadow-xs text-white font-bold text-[8px] uppercase">
+                {(
+                  authUser.user_metadata?.username ||
+                  authUser.user_metadata?.full_name ||
+                  authUser.email ||
+                  "U"
+                )[0]}
               </div>
               <span className="hidden sm:inline max-w-[90px] truncate">
                 {authUser.user_metadata?.username ||
                   authUser.user_metadata?.full_name ||
                   authUser.email?.split("@")[0]}
               </span>
-              <User className="w-3 h-3 opacity-40" />
+              <User className="w-3.5 h-3.5 opacity-60" />
             </button>
           </div>
         </header>
@@ -1655,15 +1672,15 @@ export default function Home() {
         {/* Main Hero & Mode Cards */}
         <main className="max-w-5xl mx-auto w-full my-auto py-6 sm:py-10 text-center space-y-7">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/[0.03] border border-black/[0.06] text-[10px] font-black uppercase tracking-widest text-gray-600 mb-1">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/[0.03] border border-black/[0.06] text-[10px] font-bold uppercase tracking-wider text-gray-600 mb-1">
               <Sparkles className="w-3 h-3 text-amber-500" />
-              Next-Gen Cricket Strategy & Match Engine
+              Next-Gen Cricket Strategy & Broadcast Simulator
             </div>
-            <h1 className="text-4xl sm:text-6xl font-black text-gray-950 tracking-tight leading-[1.08]">
+            <h1 className="text-4xl sm:text-6xl font-extrabold text-gray-900 tracking-tight leading-[1.08]">
               Auction<span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600">Arena.</span>
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 max-w-lg mx-auto font-medium leading-relaxed">
-              Experience the tension of the Mega Auction room or lead all-time iconic franchise eras straight into matchday battle.
+            <p className="text-xs sm:text-sm text-gray-600 max-w-lg mx-auto font-medium leading-relaxed">
+              Experience the intense strategy of the Mega Auction room or lead all-time iconic franchise eras straight into matchday tournament glory.
             </p>
           </div>
 
@@ -1675,46 +1692,46 @@ export default function Home() {
                 soundEngine.playPopSound(700);
                 setAppLandingView("auctionSetup");
               }}
-              className="group relative bg-white/80 hover:bg-white/95 backdrop-blur-3xl border-2 border-white hover:border-amber-400/80 rounded-[32px] p-6 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.04)] hover:shadow-[0_20px_60px_rgba(245,158,11,0.18)] transition-all duration-500 cursor-pointer hover:-translate-y-1.5 flex flex-col justify-between"
+              className="group relative liquid-glass hover:border-amber-400 rounded-[32px] p-6 sm:p-8 shadow-xl transition-all duration-300 cursor-pointer hover:-translate-y-1 flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-amber-400/20 via-orange-400/10 to-amber-500/20 border border-amber-300/40 flex items-center justify-center text-amber-600 shadow-inner group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
-                    <Award className="w-6 h-6 text-amber-500" />
+                  <div className="w-13 h-13 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700 shadow-xs group-hover:scale-105 transition-all">
+                    <Award className="w-6 h-6 text-amber-600" />
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-amber-800 bg-amber-500/15 border border-amber-500/30 px-3 py-1 rounded-full shadow-sm">
-                    AuctionArena. Campaign
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full shadow-xs">
+                    Campaign Mode
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="text-xl sm:text-2xl font-black text-gray-900 group-hover:text-amber-600 transition-colors leading-tight">
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-gray-900 group-hover:text-amber-600 transition-colors leading-tight tracking-tight">
                     Mega Auction Campaign
                   </h3>
-                  <p className="text-xs text-gray-500 mt-1.5 leading-relaxed font-medium">
+                  <p className="text-xs text-gray-600 mt-1.5 leading-relaxed font-medium">
                     Start with ₹120 Cr. Outbid 9 AI rival franchises in live bidding wars, discover hidden gems in the scout, navigate accelerated rounds, and conquer the 14-match tournament.
                   </p>
                 </div>
 
                 {/* Feature Chips */}
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/[0.06]">
-                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-black/[0.02] border border-black/[0.04] text-[11px] font-bold text-gray-700">
-                    <span className="text-amber-500 font-black">₹</span> ₹120 Cr Purse
+                  <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-white border border-black/[0.06] text-[11px] font-semibold text-gray-800 shadow-xs">
+                    <span className="text-amber-600 font-extrabold">₹</span> ₹120 Cr Purse
                   </div>
-                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-black/[0.02] border border-black/[0.04] text-[11px] font-bold text-gray-700">
-                    <Zap className="w-3.5 h-3.5 text-orange-500" /> Live Bidding Wars
+                  <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-white border border-black/[0.06] text-[11px] font-semibold text-gray-800 shadow-xs">
+                    <Zap className="w-3.5 h-3.5 text-amber-500" /> Live Bidding Wars
                   </div>
-                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-black/[0.02] border border-black/[0.04] text-[11px] font-bold text-gray-700">
+                  <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-white border border-black/[0.06] text-[11px] font-semibold text-gray-800 shadow-xs">
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-500" /> 4 Specialist Sets
                   </div>
-                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-black/[0.02] border border-black/[0.04] text-[11px] font-bold text-gray-700">
-                    <Flame className="w-3.5 h-3.5 text-red-500" /> Accelerated Round
+                  <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-white border border-black/[0.06] text-[11px] font-semibold text-gray-800 shadow-xs">
+                    <Flame className="w-3.5 h-3.5 text-rose-500" /> Accelerated Round
                   </div>
                 </div>
               </div>
 
               <div className="mt-6 pt-2">
-                <div className="w-full py-4 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 group-hover:brightness-105 text-white rounded-2xl font-bold text-xs uppercase tracking-wider text-center shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2 group-hover:gap-3">
+                <div className="w-full py-4 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white rounded-2xl font-bold text-xs uppercase tracking-widest text-center shadow-md shadow-amber-500/20 transition-all flex items-center justify-center gap-2">
                   <span>Enter Auction Room</span>
                   <ChevronLeft className="w-4 h-4 rotate-180 transition-transform" />
                 </div>
@@ -1727,47 +1744,47 @@ export default function Home() {
                 soundEngine.playPopSound(700);
                 setAppLandingView("quickTournamentSetup");
               }}
-              className="group relative bg-white/80 hover:bg-white/95 backdrop-blur-3xl border-2 border-white hover:border-indigo-400/80 rounded-[32px] p-6 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.04)] hover:shadow-[0_20px_60px_rgba(99,102,241,0.18)] transition-all duration-500 cursor-pointer hover:-translate-y-1.5 flex flex-col justify-between"
+              className="group relative liquid-glass hover:border-cyan-400 rounded-[32px] p-6 sm:p-8 shadow-xl transition-all duration-300 cursor-pointer hover:-translate-y-1 flex flex-col justify-between"
             >
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-indigo-500/20 via-blue-400/10 to-indigo-500/20 border border-indigo-300/40 flex items-center justify-center text-indigo-600 shadow-inner group-hover:scale-110 group-hover:-rotate-6 transition-all duration-300">
-                    <Trophy className="w-6 h-6 text-indigo-500" />
+                  <div className="w-13 h-13 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-700 shadow-xs group-hover:scale-105 transition-all">
+                    <Trophy className="w-6 h-6 text-blue-600" />
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-widest text-indigo-800 bg-indigo-500/15 border border-indigo-500/30 px-3 py-1 rounded-full shadow-sm">
-                    All-Time Peak Eras
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-blue-800 bg-blue-100 border border-blue-300 px-3 py-1 rounded-full shadow-xs">
+                    Instant Tournament
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="text-xl sm:text-2xl font-black text-gray-900 group-hover:text-indigo-600 transition-colors leading-tight">
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-gray-900 group-hover:text-blue-600 transition-colors leading-tight tracking-tight">
                     Quick Tournament Mode
                   </h3>
-                  <p className="text-xs text-gray-500 mt-1.5 leading-relaxed font-medium">
-                    Skip the auction! Play immediately with 10 authentic peak rosters (Prime RCB 2016, MI 2020, CSK 2018, RR 2024) with 100% unique players and zero duplicate overlaps.
+                  <p className="text-xs text-gray-600 mt-1.5 leading-relaxed font-medium">
+                    Skip the auction! Play immediately with <strong>Official 2026 Squads (20+ players)</strong> or <strong>Peak Era Legends</strong>. Drag & drop to build your Playing XI & 4 Impact Subs, call the coin toss, and lead your team!
                   </p>
                 </div>
 
                 {/* Feature Chips */}
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-black/[0.06]">
-                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-black/[0.02] border border-black/[0.04] text-[11px] font-bold text-gray-700">
-                    <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" /> RCB 2016 (Kohli 973)
+                  <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-white border border-black/[0.06] text-[11px] font-semibold text-gray-800 shadow-xs">
+                    <span className="w-2 h-2 rounded-full bg-cyan-500 shrink-0" /> Official 2026 (20+ Squads)
                   </div>
-                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-black/[0.02] border border-black/[0.04] text-[11px] font-bold text-gray-700">
-                    <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" /> MI 2020 (Invincibles)
+                  <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-white border border-black/[0.06] text-[11px] font-semibold text-gray-800 shadow-xs">
+                    <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" /> Interactive Coin Toss
                   </div>
-                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-black/[0.02] border border-black/[0.04] text-[11px] font-bold text-gray-700">
-                    <span className="w-2 h-2 rounded-full bg-yellow-500 shrink-0" /> CSK 2018 (Thala 117*)
+                  <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-white border border-black/[0.06] text-[11px] font-semibold text-gray-800 shadow-xs">
+                    <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" /> Drag & Drop Lineups
                   </div>
-                  <div className="flex items-center gap-1.5 p-2 rounded-xl bg-black/[0.02] border border-black/[0.04] text-[11px] font-bold text-gray-700">
-                    <span className="w-2 h-2 rounded-full bg-pink-500 shrink-0" /> RR 2024 (Samson & Jos)
+                  <div className="flex items-center gap-1.5 p-2.5 rounded-xl bg-white border border-black/[0.06] text-[11px] font-semibold text-gray-800 shadow-xs">
+                    <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" /> Real Impact Player Rules
                   </div>
                 </div>
               </div>
 
               <div className="mt-6 pt-2">
-                <div className="w-full py-4 bg-gray-950 group-hover:bg-indigo-600 text-white rounded-2xl font-bold text-xs uppercase tracking-wider text-center shadow-lg shadow-black/20 transition-all flex items-center justify-center gap-2 group-hover:gap-3">
-                  <span>Select Peak Team & Play</span>
+                <div className="w-full py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-2xl font-bold text-xs uppercase tracking-widest text-center shadow-md shadow-blue-500/20 transition-all flex items-center justify-center gap-2">
+                  <span>Choose Tournament & Play</span>
                   <ChevronLeft className="w-4 h-4 rotate-180 transition-transform" />
                 </div>
               </div>
@@ -1796,11 +1813,11 @@ export default function Home() {
                     setSelectedTeam(item.team);
                     setAppLandingView("quickTournamentSetup");
                   }}
-                  className="px-3 py-1.5 rounded-full bg-white/70 hover:bg-white border border-black/[0.06] hover:border-indigo-300 shadow-sm flex items-center gap-2 text-[10px] font-bold text-gray-700 cursor-pointer hover:scale-105 transition-all shrink-0"
+                  className="px-3.5 py-1.5 rounded-full bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs flex items-center gap-2 text-[10px] font-bold text-gray-700 hover:text-gray-900 cursor-pointer hover:scale-105 transition-all shrink-0"
                 >
                   <img src={item.logo} className="w-4 h-4 object-contain" alt="" />
                   <span>{item.name}</span>
-                  <span className="text-[8px] font-extrabold uppercase text-gray-400 bg-black/[0.04] px-1.5 py-0.5 rounded-md">
+                  <span className="text-[8px] font-bold uppercase text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-md">
                     {item.tag}
                   </span>
                 </div>
@@ -1809,7 +1826,7 @@ export default function Home() {
           </div>
         </main>
 
-        <footer className="max-w-5xl mx-auto w-full text-center text-[10px] text-gray-400 font-semibold uppercase tracking-wider pb-2">
+        <footer className="max-w-5xl mx-auto w-full text-center text-[10px] text-gray-400 font-semibold uppercase tracking-widest pb-2">
           © 2026 Laksh Dave • AuctionArena. Mega Auction & Tournament Simulator
         </footer>
 
@@ -1826,12 +1843,16 @@ export default function Home() {
   // --- RENDER 1B: QUICK TOURNAMENT SETUP SCREEN ---
   if (!auctionStarted && gameMode === "auction" && !showBriefing && !isCountingDown && appLandingView === "quickTournamentSetup") {
     const quickSelectedTeam = selectedTeam || "Mumbai Indians";
-    const quickRoster = OFFICIAL_2026_SQUADS[quickSelectedTeam] || [];
-    const activeTeamObj = teamsUI.find((t) => t.name === quickSelectedTeam) || teamsUI[0];
+    const currentRosters = getTournamentSquads(tournamentType);
+    const activeSquad = currentRosters[quickSelectedTeam] || [];
+    const activeMetadata =
+      tournamentType === "ipl2026"
+        ? IPL_2026_METADATA[quickSelectedTeam]
+        : PEAK_ERA_METADATA[quickSelectedTeam];
 
     return (
       <div
-        className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-emerald-50/30 text-gray-900 p-4 sm:p-6 overflow-y-auto"
+        className={`${pageBg} p-4 sm:p-6 overflow-y-auto font-sans`}
         style={fontStyle}
       >
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
@@ -1844,30 +1865,97 @@ export default function Home() {
                 soundEngine.playPopSound(600);
                 setAppLandingView("modes");
               }}
-              className={`${glass} px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:text-gray-900 transition flex items-center gap-1`}
+              className={`${glass} px-4 py-2 rounded-xl text-xs font-bold text-gray-700 hover:text-gray-900 transition flex items-center gap-1 uppercase tracking-wider shadow-xs`}
             >
               <ChevronLeft className="w-4 h-4" /> Main Menu
             </button>
-            <span className="text-xs font-bold text-blue-600 bg-blue-50 border border-blue-200 px-3 py-1 rounded-full">
-              Quick Tournament Launcher
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-800 bg-blue-100 border border-blue-300 px-3 py-1 rounded-full">
+              Tournament Launcher
             </span>
           </div>
 
-          {/* Captain name & Franchise Selector */}
-          <div className={`${glass} rounded-3xl p-6 shadow-xl text-left space-y-5`}>
+          {/* Tournament Type Toggle: IPL 2026 vs Peak Era Legends */}
+          <div className={`${glass} rounded-3xl p-5 sm:p-6 shadow-xl text-left space-y-4`}>
             <div>
-              <h2 className="text-xl font-black text-gray-900">
-                Choose Your 2026 Franchise
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700 block mb-1">
+                Tournament Edition
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
+                Select Tournament Format
               </h2>
-              <p className="text-xs text-gray-500">
-                Each franchise comes pre-loaded with their official 15-player star lineup.
-              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Option 1: Official IPL 2026 Squads */}
+              <button
+                onClick={() => {
+                  soundEngine.playPopSound(700);
+                  setTournamentType("ipl2026");
+                  setUserPlayingXI([]);
+                  setUserImpactSubs([]);
+                }}
+                className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden ${tournamentType === "ipl2026"
+                  ? "bg-gradient-to-br from-blue-600 to-cyan-700 text-white border-blue-400 shadow-md scale-[1.01]"
+                  : "bg-white border-black/[0.06] hover:border-blue-400 text-gray-700 hover:text-gray-900 shadow-xs"
+                  }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${tournamentType === "ipl2026" ? "bg-white/20 text-white" : "bg-blue-100 text-blue-800 border border-blue-300"
+                    }`}>
+                    Official 2026 Edition
+                  </span>
+                  <Sparkles className="w-4 h-4 text-cyan-300" />
+                </div>
+                <h3 className="text-base font-extrabold uppercase tracking-wide leading-tight">
+                  IPL 2026 Official Squads
+                </h3>
+                <p className={`text-xs mt-1 leading-relaxed font-medium ${tournamentType === "ipl2026" ? "text-blue-100" : "text-gray-500"}`}>
+                  Authentic 20+ squads with full player ratings & Impact Player rules.
+                </p>
+              </button>
+
+              {/* Option 2: Peak Era Legends */}
+              <button
+                onClick={() => {
+                  soundEngine.playPopSound(700);
+                  setTournamentType("peak");
+                  setUserPlayingXI([]);
+                  setUserImpactSubs([]);
+                }}
+                className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden ${tournamentType === "peak"
+                  ? "bg-gradient-to-br from-indigo-700 to-purple-800 text-white border-purple-400 shadow-md scale-[1.01]"
+                  : "bg-white border-black/[0.06] hover:border-purple-400 text-gray-700 hover:text-gray-900 shadow-xs"
+                  }`}
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${tournamentType === "peak" ? "bg-white/20 text-white" : "bg-purple-100 text-purple-800 border border-purple-300"
+                    }`}>
+                    Historical Legends
+                  </span>
+                  <Trophy className="w-4 h-4 text-purple-300" />
+                </div>
+                <h3 className="text-base font-extrabold uppercase tracking-wide leading-tight">
+                  Peak Era Legends Squads
+                </h3>
+                <p className={`text-xs mt-1 leading-relaxed font-medium ${tournamentType === "peak" ? "text-purple-100" : "text-gray-500"}`}>
+                  Iconic all-time rosters: RCB 2016, MI 2020, CSK 2018, SRH 2016 & KKR 2014.
+                </p>
+              </button>
+            </div>
+          </div>
+
+          {/* Captain name & Franchise Selector */}
+          <div className={`${glass} rounded-3xl p-5 sm:p-6 shadow-xl text-left space-y-4`}>
+            <div className="flex items-center justify-between border-b border-black/[0.06] pb-2">
+              <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 tracking-tight">
+                Choose Your Franchise
+              </h2>
             </div>
 
             <div>
               <div className="flex items-center justify-between max-w-sm mb-1.5">
-                <label className="block text-xs font-bold uppercase text-gray-500">
-                  Captain Name:
+                <label className="block text-xs font-bold uppercase text-gray-600">
+                  Director / Captain Name:
                 </label>
                 {!playerName.trim() && (
                   <span className="text-[10px] font-bold text-amber-600">
@@ -1880,9 +1968,9 @@ export default function Home() {
                 placeholder="Enter Captain Name..."
                 value={playerName}
                 onChange={(e) => setPlayerName(e.target.value)}
-                className={`w-full max-w-sm bg-white border rounded-xl px-4 py-2.5 text-sm font-semibold outline-none shadow-sm transition ${playerName.trim()
-                    ? "border-blue-500 ring-2 ring-blue-500/10"
-                    : "border-black/[0.12] focus:border-blue-500"
+                className={`w-full max-w-sm bg-white border rounded-xl px-4 py-2.5 text-sm font-semibold outline-none shadow-xs transition text-gray-900 placeholder-gray-400 ${playerName.trim()
+                  ? "border-blue-500 ring-2 ring-blue-500/20"
+                  : "border-black/[0.08] focus:border-blue-500"
                   }`}
               />
             </div>
@@ -1899,26 +1987,29 @@ export default function Home() {
                       soundEngine.playPopSound(600);
                       setSelectedTeam(teamName);
                       setSelectedTeamUI(teamInfo?.code || "");
+                      setUserPlayingXI([]);
+                      setUserImpactSubs([]);
                     }}
                     className={`p-3 rounded-2xl border transition-all text-left flex items-center gap-2.5 ${isSelected
-                      ? "bg-blue-600 text-white border-blue-600 shadow-md scale-[1.02]"
-                      : "bg-white/80 border-black/[0.06] text-gray-700 hover:bg-white"
+                      ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-blue-500 shadow-md scale-[1.02]"
+                      : "bg-white border-black/[0.06] text-gray-700 hover:text-gray-900 hover:border-black/[0.15] shadow-xs"
                       }`}
                   >
                     <img
                       src={teamLogos[teamName]}
-                      className="w-7 h-7 object-contain bg-white rounded-lg p-0.5"
+                      className="w-7 h-7 object-contain bg-white rounded-lg p-0.5 shrink-0 shadow-xs border border-black/[0.04]"
                       alt=""
                     />
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold truncate leading-tight">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-extrabold leading-tight uppercase">
                         {teamInfo?.code}
                       </div>
                       <div
-                        className={`text-[9px] truncate ${isSelected ? "text-blue-100" : "text-gray-400"
+                        className={`text-[10px] leading-tight font-medium line-clamp-2 ${isSelected ? "text-blue-100 font-semibold" : "text-gray-500"
                           }`}
+                        title={teamName}
                       >
-                        {teamName.split(" ")[0]}
+                        {teamName}
                       </div>
                     </div>
                   </button>
@@ -1927,27 +2018,22 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Peak 15-player Squad Preview Card */}
-          <div className={`${glass} rounded-3xl p-6 shadow-xl text-left space-y-4`}>
+          {/* Lineup Builder with Drag & Drop */}
+          <div className={`${glass} rounded-3xl p-5 sm:p-6 shadow-xl text-left space-y-4`}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/[0.06] pb-3">
               <div className="flex items-center gap-3">
                 <img
                   src={teamLogos[quickSelectedTeam]}
-                  className="w-12 h-12 object-contain"
+                  className="w-11 h-11 object-contain bg-white rounded-xl p-1 shadow-xs border border-black/[0.06]"
                   alt=""
                 />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-extrabold text-gray-900">
-                      {PEAK_ERA_METADATA[quickSelectedTeam]?.eraTitle || quickSelectedTeam}
-                    </h3>
-                    <span className="text-[10px] font-black uppercase text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
-                      {PEAK_ERA_METADATA[quickSelectedTeam]?.badge || "Legendary Era"}
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    {PEAK_ERA_METADATA[quickSelectedTeam]?.slogan}
-                  </p>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-lg font-extrabold text-gray-900">
+                    {activeMetadata?.eraTitle || quickSelectedTeam}
+                  </h3>
+                  <span className="text-[10px] font-bold uppercase text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
+                    {activeMetadata?.badge || "Official Squad"}
+                  </span>
                 </div>
               </div>
 
@@ -1955,14 +2041,29 @@ export default function Home() {
                 disabled={!playerName.trim()}
                 onClick={() => {
                   if (!playerName.trim()) return;
+                  const isCurrentTeamXI =
+                    userPlayingXI.length === 11 &&
+                    userPlayingXI.every((p) => activeSquad.some((s) => s.name === p.name));
+                  const validXI = isCurrentTeamXI ? userPlayingXI : activeSquad.slice(0, 11);
+
+                  const isCurrentTeamSubs =
+                    userImpactSubs.length === 4 &&
+                    userImpactSubs.every((p) => activeSquad.some((s) => s.name === p.name));
+                  const validSubs = isCurrentTeamSubs
+                    ? userImpactSubs
+                    : activeSquad.filter((p) => !validXI.some((xi) => xi.name === p.name)).slice(0, 4);
+
                   startQuickTournamentMode(
                     quickSelectedTeam,
-                    playerName.trim()
+                    playerName.trim(),
+                    validXI,
+                    validSubs,
+                    tournamentType
                   );
                 }}
-                className={`px-6 py-3 font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 shrink-0 ${playerName.trim()
-                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white hover:scale-105 cursor-pointer"
-                    : "bg-gray-200 text-gray-400 cursor-not-allowed border border-gray-300/60 shadow-none"
+                className={`px-6 py-3 font-bold text-xs uppercase tracking-widest rounded-xl shadow-md transition flex items-center justify-center gap-2 shrink-0 ${playerName.trim()
+                  ? "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white hover:scale-105 cursor-pointer shadow-blue-500/20"
+                  : "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200 shadow-none"
                   }`}
                 title={!playerName.trim() ? "Please enter Director / Captain Name to continue" : "Take the Field"}
               >
@@ -1970,26 +2071,29 @@ export default function Home() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 max-h-72 overflow-y-auto">
-              {quickRoster.map((p, idx) => (
-                <div
-                  key={idx}
-                  className="p-2.5 rounded-xl bg-white border border-black/[0.06] flex items-center justify-between text-xs shadow-sm hover:border-amber-300 transition"
-                >
-                  <div className="min-w-0 pr-2">
-                    <div className="font-bold text-gray-900 truncate">
-                      {p.name}
-                    </div>
-                    <span className="text-[10px] text-gray-400">
-                      {p.role} {p.overseas ? `(${p.country})` : ""}
-                    </span>
-                  </div>
-                  <span className="text-xs font-black text-amber-600 shrink-0">
-                    ★{p.rating}
-                  </span>
-                </div>
-              ))}
-            </div>
+            {/* Interactive Drag & Drop Lineup Builder Component */}
+            <SquadLineupBuilder
+              key={`${quickSelectedTeam}-${tournamentType}`}
+              teamName={quickSelectedTeam}
+              allSquadPlayers={activeSquad}
+              initialPlayingXI={
+                userPlayingXI.length === 11 &&
+                  userPlayingXI.every((p) => activeSquad.some((s) => s.name === p.name))
+                  ? userPlayingXI
+                  : activeSquad.slice(0, 11)
+              }
+              initialImpactSubs={
+                userImpactSubs.length === 4 &&
+                  userImpactSubs.every((p) => activeSquad.some((s) => s.name === p.name))
+                  ? userImpactSubs
+                  : activeSquad.slice(11, 15)
+              }
+              onSaveLineup={(xi, subs) => {
+                setUserPlayingXI(xi);
+                setUserImpactSubs(subs);
+                showToast("success", "Lineup Confirmed", "Starting XI and 4 Impact Subs ready for Match 1!");
+              }}
+            />
           </div>
         </div>
       </div>
@@ -2000,24 +2104,14 @@ export default function Home() {
   if (!selectedTeam || (!auctionStarted && gameMode === "auction" && !showBriefing && !isCountingDown && appLandingView === "auctionSetup")) {
     return (
       <div
-        className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-emerald-50/30 text-gray-900 flex items-center justify-center p-4 sm:p-5 relative overflow-hidden"
+        className={`${pageBg} flex items-center justify-center p-4 sm:p-5 relative overflow-hidden font-sans`}
         style={fontStyle}
       >
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
         <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-          <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-amber-200/25 blur-[120px]" />
-          <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-blue-200/25 blur-[120px]" />
-          <div
-            className="absolute top-1/3 left-1/3 w-[400px] h-[400px] rounded-full blur-[100px] transition-all duration-700"
-            style={{
-              backgroundColor: hoveredTeamUI
-                ? `${teamColors[
-                teamsUI.find((t) => t.code === hoveredTeamUI)?.name || ""
-                ]}18`
-                : `${activeColor}18`,
-            }}
-          />
+          <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-amber-200/30 blur-[140px]" />
+          <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-blue-200/30 blur-[140px]" />
         </div>
 
         <div className="relative z-10 w-full max-w-xl">
@@ -2027,7 +2121,7 @@ export default function Home() {
                 soundEngine.playPopSound(600);
                 setAppLandingView("modes");
               }}
-              className={`${glass} rounded-2xl px-3 py-2 text-xs font-bold text-gray-600 hover:text-gray-900 transition flex items-center gap-1`}
+              className={`${glass} rounded-2xl px-3.5 py-2 text-xs font-bold text-gray-700 hover:text-gray-900 transition flex items-center gap-1 uppercase tracking-wider shadow-xs`}
             >
               <ChevronLeft className="w-4 h-4" /> Mode Menu
             </button>
@@ -2036,64 +2130,58 @@ export default function Home() {
           <div className="absolute -top-2 right-0 flex items-center gap-2">
             <button
               onClick={toggleSound}
-              className={`${glass} rounded-2xl p-2.5 text-gray-600 hover:text-gray-900 transition-all hover:scale-105 active:scale-95`}
+              className="bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs w-9 h-9 rounded-xl text-gray-600 hover:text-gray-900 transition-all hover:scale-105 active:scale-95 flex items-center justify-center shrink-0"
               title={isMuted ? "Unmute Audio" : "Mute Audio"}
             >
               {isMuted ? (
                 <VolumeX className="w-4 h-4 text-gray-400" />
               ) : (
-                <Volume2 className="w-4 h-4 text-amber-500" />
+                <Volume2 className="w-4 h-4 text-amber-600" />
               )}
             </button>
             <button
               onClick={() => setShowProfileModal(true)}
-              className={`${glass} rounded-2xl px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-gray-600 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98]`}
+              className="bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs px-3 py-2 rounded-xl flex items-center gap-2 text-[11px] font-semibold text-gray-700 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider h-9"
             >
-              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0">
-                <span className="text-white font-bold text-[8px] uppercase">
-                  {(
-                    authUser.user_metadata?.username ||
-                    authUser.user_metadata?.full_name ||
-                    authUser.email ||
-                    "U"
-                  )[0]}
-                </span>
+              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0 text-white font-bold text-[8px] uppercase">
+                {(
+                  authUser.user_metadata?.username ||
+                  authUser.user_metadata?.full_name ||
+                  authUser.email ||
+                  "U"
+                )[0]}
               </div>
               <span className="hidden sm:inline max-w-[80px] truncate">
                 {authUser.user_metadata?.username ||
                   authUser.user_metadata?.full_name ||
                   authUser.email?.split("@")[0]}
               </span>
-              <User className="w-3 h-3 opacity-50" />
+              <User className="w-3 h-3 opacity-60" />
             </button>
           </div>
 
           <div className="mb-8 sm:mb-10 text-left pt-10 sm:pt-8">
             <p
-              className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] mb-3 transition-colors duration-500"
-              style={{ color: activeColor }}
+              className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] mb-2 text-amber-700"
             >
-              <span
-                className="inline-block w-5 h-px rounded transition-colors duration-500"
-                style={{ backgroundColor: activeColor }}
-              />
+              <span className="inline-block w-5 h-px rounded bg-amber-500" />
               Mega Auction & Tournament 2026
             </p>
-            <h1 className="text-[28px] sm:text-[38px] font-bold text-gray-900 leading-[1.05] tracking-[-0.04em] mb-2">
+            <h1 className="text-[28px] sm:text-[38px] font-extrabold text-gray-900 leading-[1.05] tracking-tight mb-2">
               Pick your franchise.
             </h1>
-            <p className="text-[14px] sm:text-[15px] text-gray-500 font-normal">
+            <p className="text-[13px] sm:text-[14px] text-gray-500 font-medium">
               Win the Mega Auction. Lead your dynasty through the 14-match season.
             </p>
           </div>
 
           <div className="mb-6 sm:mb-8 text-left relative">
             <div className="flex justify-between items-center mb-2">
-              <label className="block text-[12px] font-semibold uppercase tracking-[0.04em]">
+              <label className="block text-[12px] font-bold uppercase tracking-wider text-gray-700">
                 Your name
               </label>
               {playerName.trim() !== "" && (
-                <span className="text-[9px] font-black text-gray-400 tracking-widest uppercase">
+                <span className="text-[9px] font-bold text-amber-700 tracking-widest uppercase">
                   Welcome Director.
                 </span>
               )}
@@ -2102,17 +2190,17 @@ export default function Home() {
               placeholder="Enter your name"
               value={playerName}
               onChange={(e) => setPlayerName(e.target.value)}
-              className="w-full bg-white/60 backdrop-blur-xl border border-white/80 rounded-2xl px-5 py-4 text-[15px] text-gray-900 placeholder-gray-400 outline-none transition-all shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+              className="w-full bg-white border border-black/[0.08] rounded-2xl px-5 py-4 text-[15px] text-gray-900 placeholder-gray-400 outline-none transition-all shadow-xs focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
               style={{
                 ...fontStyle,
-                borderColor: playerName.trim() !== "" ? `${activeColor}44` : "",
+                borderColor: playerName.trim() !== "" ? `${activeColor}66` : undefined,
               }}
             />
           </div>
 
           <div className="mb-5 sm:mb-6 text-left">
             <div className="flex justify-between items-center mb-3">
-              <label className="block text-[12px] font-semibold uppercase tracking-[0.04em]">
+              <label className="block text-[12px] font-bold uppercase tracking-wider text-gray-700">
                 Choose your team
               </label>
             </div>
@@ -2130,14 +2218,11 @@ export default function Home() {
                     onMouseEnter={() => setHoveredTeamUI(team.code)}
                     onMouseLeave={() => setHoveredTeamUI(null)}
                     className={`relative flex flex-col items-center justify-center gap-1.5 px-1 py-2.5 sm:py-4 rounded-xl sm:rounded-2xl transition-all duration-300 overflow-hidden w-full ${active
-                      ? "border"
-                      : "border border-white/80 hover:border-white/90"
-                      } bg-white/60 backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]`}
+                      ? "border border-amber-500 shadow-sm bg-amber-50/50"
+                      : "border border-black/[0.06] hover:border-black/[0.15] bg-white shadow-xs"
+                      }`}
                     style={{
-                      borderColor: active ? activeColor : "",
-                      background: active
-                        ? `${activeColor}11`
-                        : "rgba(255,255,255,0.6)",
+                      borderColor: active ? activeColor : undefined,
                       transform: active
                         ? "translateY(-4px)"
                         : isHovered
@@ -2146,7 +2231,7 @@ export default function Home() {
                     }}
                   >
                     <div
-                      className={`absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 transition-opacity duration-300 ${isHovered || active ? "opacity-[0.08]" : ""
+                      className={`absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 transition-opacity duration-300 ${isHovered || active ? "opacity-[0.12]" : ""
                         }`}
                     >
                       <img
@@ -2157,27 +2242,25 @@ export default function Home() {
                     </div>
                     {active && (
                       <span
-                        className="absolute top-0 left-0 right-0 h-px rounded-full"
+                        className="absolute top-0 left-0 right-0 h-0.5 rounded-full"
                         style={{
                           background: `linear-gradient(90deg,transparent, ${activeColor} ,transparent)`,
                         }}
                       />
                     )}
                     <div
-                      className="w-8 h-8 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[9px] sm:text-[10px] font-semibold transition-all duration-300 border border-white/20 shadow-md shrink-0"
+                      className="w-8 h-8 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[9px] sm:text-[10px] font-extrabold transition-all duration-300 border border-white/40 shadow-xs shrink-0"
                       style={{
                         background: team.bg,
                         color: "#fff",
                         transform: active ? "scale(1.05)" : undefined,
-                        boxShadow: active ? `0 0 12px ${activeColor}55` : "",
                       }}
                     >
                       {team.code}
                     </div>
                     <span
-                      className={`text-[9px] sm:text-[10px] font-medium tracking-[0.02em] transition-colors duration-300 text-center truncate w-full px-0.5 ${active ? "font-bold" : "text-gray-500"
+                      className={`text-[9px] sm:text-[10px] font-bold tracking-wider transition-colors duration-300 text-center truncate w-full px-0.5 ${active ? "text-gray-900" : "text-gray-500"
                         }`}
-                      style={{ color: active ? activeColor : "" }}
                     >
                       {team.code}
                     </span>
@@ -2188,46 +2271,39 @@ export default function Home() {
           </div>
 
           <div
-            className={`${glass} rounded-2xl flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 mb-5 sm:mb-6 transition-all duration-500 text-left`}
-            style={{ borderColor: selectedTeamData ? `${activeColor}33` : "" }}
+            className={`${glass} rounded-2xl flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 mb-5 sm:mb-6 transition-all duration-300 text-left`}
+            style={{ borderColor: selectedTeamData ? `${activeColor}55` : undefined }}
           >
             {selectedTeamData ? (
               <>
                 <div className="flex items-center gap-3 sm:gap-4 animate-fadeIn min-w-0 flex-1 pr-2">
                   <div
-                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[10px] sm:text-[11px] font-semibold text-white shadow-md border border-white/20 transition-transform duration-500 shrink-0"
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-[10px] sm:text-[11px] font-extrabold text-white shadow-xs border border-white/40 shrink-0"
                     style={{
                       background: selectedTeamData.bg,
-                      boxShadow: `0 0 15px ${activeColor}44`,
                     }}
                   >
                     {selectedTeamData.code}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[13px] sm:text-[14px] font-semibold text-gray-900 truncate">
+                    <p className="text-[13px] sm:text-[14px] font-extrabold text-gray-900 truncate">
                       {selectedTeamData.name}
                     </p>
                     <p
-                      className="text-[10px] sm:text-[11px] mt-0.5 font-medium transition-colors truncate"
-                      style={{ color: `${activeColor}cc` }}
+                      className="text-[10px] sm:text-[11px] mt-0.5 font-semibold transition-colors truncate text-amber-700"
                     >
                       {teamMottos[selectedTeamData.code]}
                     </p>
                   </div>
                 </div>
                 <div
-                  className="text-right border rounded-xl px-3 sm:px-4 py-2 transition-all duration-500 shrink-0"
-                  style={{
-                    backgroundColor: `${activeColor}08`,
-                    borderColor: `${activeColor}22`,
-                  }}
+                  className="text-right border rounded-xl px-3 sm:px-4 py-2 shrink-0 bg-white border-black/[0.06] shadow-xs"
                 >
-                  <p className="text-[9px] font-medium uppercase tracking-[0.06em] text-gray-400">
+                  <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">
                     Starting purse
                   </p>
                   <p
-                    className="text-[16px] sm:text-[18px] font-bold leading-tight transition-colors duration-500"
-                    style={{ color: activeColor }}
+                    className="text-[16px] sm:text-[18px] font-extrabold leading-tight text-emerald-700"
                   >
                     ₹120 Cr
                   </p>
@@ -2244,11 +2320,10 @@ export default function Home() {
             <button
               disabled={!isFormValid}
               onClick={startBriefingFlow}
-              className={`flex-1 py-4 rounded-2xl text-[14px] sm:text-[15px] font-semibold flex items-center justify-center gap-2 transition-all duration-500 ${isFormValid
-                ? "text-white hover:brightness-110 active:scale-[0.98] shadow-lg shadow-black/20"
-                : "bg-black/[0.05] text-gray-400 cursor-not-allowed border border-black/[0.06]"
+              className={`flex-1 py-4 rounded-2xl text-[14px] sm:text-[15px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all duration-300 ${isFormValid
+                ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white hover:from-amber-500 hover:to-orange-600 active:scale-[0.98] shadow-md shadow-amber-500/20"
+                : "bg-gray-200 text-gray-400 cursor-not-allowed border border-gray-300"
                 }`}
-              style={{ backgroundColor: isFormValid ? activeColor : "" }}
             >
               <Zap
                 className={`w-4 h-4 ${isFormValid ? "animate-pulse text-white" : "opacity-30"
@@ -2258,7 +2333,7 @@ export default function Home() {
             </button>
             <button
               onClick={() => setShowMultiplayerAlert(true)}
-              className={`${glass} rounded-2xl px-4 sm:px-5 py-4 text-[13px] sm:text-[14px] text-gray-500 hover:text-gray-800 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]`}
+              className={`${glass} rounded-2xl px-4 sm:px-5 py-4 text-[13px] sm:text-[14px] text-gray-700 hover:text-gray-900 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider shadow-xs`}
             >
               <Users className="w-4 h-4" />
               <span className="hidden sm:inline">Multiplayer</span>
@@ -2267,23 +2342,23 @@ export default function Home() {
         </div>
 
         {showMultiplayerAlert && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/20 backdrop-blur-md px-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 backdrop-blur-md px-4">
             <div
               className={`${glass} p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl`}
             >
-              <div className="w-14 h-14 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto mb-5">
-                <Users className="w-6 h-6 text-amber-500" />
+              <div className="w-14 h-14 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center mx-auto mb-5">
+                <Users className="w-6 h-6 text-amber-600" />
               </div>
-              <h2 className="text-[18px] font-bold text-gray-900 mb-2">
+              <h2 className="text-[18px] font-extrabold text-gray-900 mb-2">
                 Multiplayer mode in development
               </h2>
-              <p className="text-[13px] text-gray-500 leading-relaxed mb-6">
+              <p className="text-[13px] text-gray-600 leading-relaxed mb-6 font-medium">
                 Laksh is crafting real-time multiplayer lobbies with live synced
                 paddles. Stay tuned for the ultimate auction showdown.
               </p>
               <button
                 onClick={() => setShowMultiplayerAlert(false)}
-                className="w-full bg-gray-900 text-white py-3 rounded-xl text-[14px] font-semibold hover:bg-gray-800 transition"
+                className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 rounded-xl text-[14px] uppercase tracking-wider transition shadow-sm"
               >
                 Got it
               </button>
@@ -2305,14 +2380,14 @@ export default function Home() {
   if (showBriefing) {
     return (
       <div
-        className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-emerald-50/30 text-gray-900 p-4 sm:p-6 md:p-12 overflow-y-auto selection:bg-amber-500/20 flex flex-col justify-between"
+        className={`${pageBg} p-4 sm:p-6 md:p-12 overflow-y-auto flex flex-col justify-between font-sans`}
         style={fontStyle}
       >
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
         <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-          <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-amber-200/25 blur-[120px]" />
-          <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-blue-200/25 blur-[120px]" />
+          <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-amber-200/30 blur-[140px]" />
+          <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-blue-200/30 blur-[140px]" />
         </div>
 
         <div className="max-w-5xl mx-auto w-full">
@@ -2322,7 +2397,7 @@ export default function Home() {
           >
             <div className="flex items-center gap-3.5 text-left min-w-0 flex-1">
               <div className="relative shrink-0">
-                <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-xl bg-white/80 border border-white/80 flex items-center justify-center p-2 shadow-[0_4px_16px_rgba(0,0,0,0.06)]">
+                <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-xl bg-white border border-black/[0.08] flex items-center justify-center p-2 shadow-sm">
                   <img
                     src={teamLogos[selectedTeam]}
                     className="w-full h-full object-contain"
@@ -2331,19 +2406,19 @@ export default function Home() {
                 </div>
               </div>
               <div className="min-w-0">
-                <h1 className="text-xl sm:text-3xl font-bold tracking-tight truncate text-gray-900">
+                <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight truncate text-gray-900">
                   {playerName}
                 </h1>
-                <p className="text-gray-400 font-semibold uppercase tracking-widest text-[9px] sm:text-[10px] mt-0.5 truncate">
+                <p className="text-amber-700 font-bold uppercase tracking-wider text-[9px] sm:text-[10px] mt-0.5 truncate">
                   {selectedTeam}
                 </p>
               </div>
             </div>
             <div className="text-right shrink-0">
-              <div className="text-[9px] sm:text-xs font-bold uppercase tracking-[0.15em] sm:tracking-[0.2em] text-gray-400">
+              <div className="text-[9px] sm:text-xs font-bold uppercase tracking-wider text-gray-400">
                 welcome director.
               </div>
-              <div className="text-sm sm:text-lg font-bold tracking-tighter mt-0.5">
+              <div className="text-sm sm:text-lg font-extrabold tracking-wider text-amber-700 mt-0.5">
                 EST. 2008
               </div>
             </div>
@@ -2352,7 +2427,7 @@ export default function Home() {
           <GlowingCards
             enableGlow={true}
             glowRadius={30}
-            glowOpacity={0.6}
+            glowOpacity={0.4}
             animationDuration={400}
             gap="0.75rem"
             layoutClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
@@ -2384,37 +2459,37 @@ export default function Home() {
                 icon: Laptop,
                 color: "blue",
                 glow: "#3b82f6",
-                title: "AuctionArena. Campaign",
+                title: "Tournament Campaign",
                 desc: "After the auction, your 15-man squad advances directly into the 14-Match Season & Championship Playoffs!",
               },
             ].map(({ icon: Icon, color, glow, title, desc }) => (
               <GlowingCard
                 key={title}
                 glowColor={glow}
-                className={`${glass} p-4 sm:p-6 rounded-xl sm:rounded-[24px] hover:bg-white/70 transition-all duration-300 text-left flex flex-row sm:flex-col items-start gap-4 sm:gap-0 sm:justify-between`}
+                className={`${glass} p-4 sm:p-6 rounded-xl sm:rounded-[24px] hover:border-amber-400 transition-all duration-300 text-left flex flex-row sm:flex-col items-start gap-4 sm:gap-0 sm:justify-between shadow-sm`}
               >
                 <div
                   className={`w-8 h-8 sm:w-10 sm:h-10 border rounded-lg sm:rounded-xl flex items-center justify-center sm:mb-5 shrink-0 ${color === "amber"
-                    ? "bg-amber-50 border-amber-200"
+                    ? "bg-amber-100 border-amber-300"
                     : color === "red"
-                      ? "bg-red-50 border-red-100"
-                      : "bg-blue-50 border-blue-100"
+                      ? "bg-red-100 border-red-300"
+                      : "bg-blue-100 border-blue-300"
                     }`}
                 >
                   <Icon
                     className={`w-4 h-4 sm:w-5 sm:h-5 ${color === "amber"
-                      ? "text-amber-500"
+                      ? "text-amber-700"
                       : color === "red"
-                        ? "text-red-400"
-                        : "text-blue-400"
+                        ? "text-red-700"
+                        : "text-blue-700"
                       }`}
                   />
                 </div>
                 <div className="min-w-0 flex-1 sm:mt-1">
-                  <h3 className="text-[11px] font-bold tracking-widest uppercase text-gray-800 mb-1 sm:mb-2">
+                  <h3 className="text-[11px] font-bold tracking-wider uppercase text-gray-900 mb-1 sm:mb-2">
                     {title}
                   </h3>
-                  <p className="text-gray-500 text-xs leading-relaxed font-medium">
+                  <p className="text-gray-600 text-xs leading-relaxed font-medium">
                     {desc}
                   </p>
                 </div>
@@ -2425,27 +2500,27 @@ export default function Home() {
           {/* Blueprint + sequence */}
           <div className="flex flex-col md:flex-row gap-2.5 mb-8 sm:mb-12">
             <div
-              className={`flex-1 ${glass} p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left`}
+              className={`flex-1 ${glass} p-4 rounded-2xl border border-black/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left shadow-sm`}
             >
               <div className="flex items-center gap-3 w-full">
-                <Boxes className="w-4 h-4 text-gray-400 shrink-0" />
+                <Boxes className="w-4 h-4 text-amber-600 shrink-0" />
                 <div className="w-full">
-                  <h4 className="text-[10px] font-bold tracking-widest uppercase text-amber-500">
+                  <h4 className="text-[10px] font-bold tracking-wider uppercase text-amber-700">
                     Championship Blueprint
                   </h4>
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 text-[11px] sm:text-xs font-semibold text-gray-600 w-full">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 text-[11px] sm:text-xs font-semibold text-gray-700 w-full font-sans">
                     <span className="flex items-center gap-1">
-                      <span className="w-1 h-1 rounded-full bg-amber-500" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                       Min 15 Players
                     </span>
                     <span className="text-gray-300">•</span>
                     <span className="flex items-center gap-1">
-                      <span className="w-1 h-1 rounded-full bg-amber-500" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                       5 Bat, 2 Wk, 4 All, 4 Bowl
                     </span>
                     <span className="text-gray-300 hidden sm:inline">•</span>
                     <span className="flex items-center gap-1">
-                      <span className="w-1 h-1 rounded-full bg-red-500" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                       Max 4 Overseas
                     </span>
                   </div>
@@ -2453,14 +2528,14 @@ export default function Home() {
               </div>
             </div>
             <div
-              className={`md:w-64 ${glass} p-4 rounded-xl flex items-center gap-3 text-left`}
+              className={`md:w-64 ${glass} p-4 rounded-2xl border border-black/[0.06] flex items-center gap-3 text-left shadow-sm`}
             >
-              <Zap className="w-4 h-4 text-amber-500/60 shrink-0" />
+              <Zap className="w-4 h-4 text-amber-600 shrink-0" />
               <div>
-                <h4 className="text-[10px] font-bold tracking-widest uppercase text-gray-400">
+                <h4 className="text-[10px] font-bold tracking-wider uppercase text-gray-400">
                   Bidding Sequence
                 </h4>
-                <p className="text-[11px] sm:text-xs font-bold text-gray-700 mt-0.5 uppercase tracking-wider">
+                <p className="text-[11px] sm:text-xs font-bold text-amber-700 mt-0.5 uppercase tracking-wider">
                   Bat → Wk → All → Bowl
                 </p>
               </div>
@@ -2470,11 +2545,10 @@ export default function Home() {
           <div className="flex justify-center mb-2">
             <button
               onClick={commenceAuction}
-              className="group relative inline-flex items-center justify-center w-full sm:w-auto px-10 py-4 font-bold tracking-[0.15em] text-black bg-amber-50 rounded-xl overflow-hidden transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] shadow-[0_10px_30px_rgba(245,158,11,0.3)]"
+              className="group relative inline-flex items-center justify-center w-full sm:w-auto px-10 py-4 font-bold tracking-wider text-white bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 hover:from-amber-500 hover:to-orange-600 rounded-2xl overflow-hidden transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] shadow-md shadow-amber-500/20"
             >
-              <div className="absolute inset-0 w-full h-full bg-gradient-to-r from-amber-400 to-orange-500 opacity-0 group-hover:opacity-100 transition-opacity" />
               <span className="relative uppercase text-xs font-bold">
-                start auction.
+                Start Auction
               </span>
               <ChevronLeft className="relative w-4 h-4 ml-1.5 rotate-180 group-hover:translate-x-0.5 transition-transform" />
             </button>
@@ -2482,22 +2556,22 @@ export default function Home() {
         </div>
 
         <footer
-          className="max-w-5xl mx-auto w-full mt-6 sm:mt-auto"
+          className="max-w-5xl mx-auto w-full mt-6 sm:mt-auto font-sans"
           style={fontStyle}
         >
           <div className="pt-4 border-t border-black/[0.06] flex flex-col sm:flex-row justify-between items-center gap-3 text-center sm:text-left">
             <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500/60" />
-              <span className="font-bold text-[9px] uppercase tracking-widest text-gray-400">
+              <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-bold text-[9px] uppercase tracking-wider text-gray-500">
                 Secure Room Access
               </span>
             </div>
-            <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-widest">
+            <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-wider">
               <a
                 href="https://github.com/Laksh63dave"
                 target="_blank"
                 rel="noreferrer"
-                className="text-gray-400 hover:text-gray-900 transition-colors"
+                className="text-gray-500 hover:text-gray-900 transition-colors"
               >
                 Github
               </a>
@@ -2505,7 +2579,7 @@ export default function Home() {
                 href="https://www.instagram.com/lakshhh_63/"
                 target="_blank"
                 rel="noreferrer"
-                className="text-gray-400 hover:text-pink-500 transition-colors"
+                className="text-gray-500 hover:text-pink-600 transition-colors"
               >
                 Instagram
               </a>
@@ -2513,12 +2587,12 @@ export default function Home() {
                 href="https://www.linkedin.com/in/lakshdave18/"
                 target="_blank"
                 rel="noreferrer"
-                className="text-gray-400 hover:text-blue-500 transition-colors"
+                className="text-gray-500 hover:text-cyan-600 transition-colors"
               >
                 LinkedIn
               </a>
             </div>
-            <div className="text-[9px] font-medium tracking-tight text-gray-400">
+            <div className="text-[9px] font-semibold tracking-wider text-gray-400">
               © 2026 Laksh Dave. All rights reserved.
             </div>
           </div>
@@ -2531,25 +2605,24 @@ export default function Home() {
   if (isCountingDown) {
     return (
       <div
-        className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-emerald-50/30 flex flex-col items-center justify-center overflow-hidden"
+        className="min-h-screen bg-slate-50 flex flex-col items-center justify-center overflow-hidden font-sans relative"
         style={fontStyle}
       >
         <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-          <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-amber-200/30 blur-[120px]" />
-          <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-blue-200/25 blur-[120px]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-amber-200/40 blur-[160px]" />
         </div>
         <div className="relative">
-          <h1 className="text-[20rem] md:text-[30rem] font-black text-black/[0.04] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 italic scale-150 select-none">
+          <h1 className="text-[20rem] md:text-[30rem] font-score text-black/[0.03] absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 italic scale-150 select-none">
             {countdownNum}
           </h1>
-          <h1 className="relative text-[10rem] sm:text-[12rem] md:text-[20rem] font-black text-gray-900 tracking-tighter animate-bounceIn drop-shadow-[0_0_60px_rgba(245,158,11,0.25)]">
+          <h1 className="relative text-[12rem] sm:text-[16rem] md:text-[22rem] font-score text-amber-500 tracking-tight animate-bounceIn drop-shadow-sm">
             {countdownNum}
           </h1>
         </div>
         <div className="mt-4 flex flex-col items-center gap-2">
-          <div className="h-[2px] w-12 bg-amber-500 animate-width rounded-full" />
-          <p className="text-amber-500 font-bold tracking-[0.4em] sm:tracking-[0.8em] uppercase text-[10px] animate-pulse text-center px-4">
-            ladies and gentlemen, you're not ready for this!
+          <div className="h-1 w-16 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full shadow-xs" />
+          <p className="text-amber-700 font-bold tracking-wider uppercase text-xs text-center px-4">
+            Ladies and gentlemen, get ready for the Mega Auction!
           </p>
         </div>
       </div>
@@ -2577,19 +2650,20 @@ export default function Home() {
         <div className="max-w-4xl mx-auto mb-4 flex items-center justify-between">
           <button
             onClick={() => setGameMode("tournament")}
-            className={`${glass} px-4 py-2 rounded-xl text-xs font-bold uppercase flex items-center gap-1 text-gray-600 hover:text-gray-900 transition`}
+            className="bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs px-3.5 py-2 rounded-xl text-xs font-bold text-gray-700 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-1.5 h-9"
           >
-            <ChevronLeft className="w-4 h-4" /> Exit to Tournament Hub
+            <ChevronLeft className="w-4 h-4 text-gray-500" /> Tournament Hub
           </button>
           <div className="flex items-center gap-2">
             <button
               onClick={toggleSound}
-              className={`${glass} p-2 rounded-xl text-gray-600 hover:text-gray-900 transition`}
+              className="bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs w-9 h-9 rounded-xl text-gray-600 hover:text-gray-900 transition-all hover:scale-105 active:scale-95 flex items-center justify-center shrink-0"
+              title={isMuted ? "Unmute Audio" : "Mute Audio"}
             >
               {isMuted ? (
                 <VolumeX className="w-4 h-4 text-gray-400" />
               ) : (
-                <Volume2 className="w-4 h-4 text-amber-500" />
+                <Volume2 className="w-4 h-4 text-amber-600" />
               )}
             </button>
           </div>
@@ -2624,6 +2698,24 @@ export default function Home() {
 
   // --- RENDER 5: TOURNAMENT HUB & DASHBOARD ---
   if (gameMode === "tournament") {
+    const tournamentSquads = getTournamentSquads(tournamentType);
+    const resolvedUserSquad: MatchPlayer[] =
+      (teams.find((t) => t.name === selectedTeam)?.squad?.length || 0) > 0
+        ? teams.find((t) => t.name === selectedTeam)!.squad
+        : tournamentSquads[selectedTeam || ""] || [];
+
+    const effectiveXI =
+      userPlayingXI.length === 11 &&
+        userPlayingXI.every((p) => resolvedUserSquad.some((s) => s.name === p.name))
+        ? userPlayingXI
+        : resolvedUserSquad.slice(0, 11);
+
+    const effectiveSubs =
+      userImpactSubs.length === 4 &&
+        userImpactSubs.every((p) => resolvedUserSquad.some((s) => s.name === p.name))
+        ? userImpactSubs
+        : resolvedUserSquad.filter((p) => !effectiveXI.some((xi) => xi.name === p.name)).slice(0, 4);
+
     return (
       <div className={`${pageBg} text-gray-900 p-4 sm:p-6 min-h-screen`} style={fontStyle}>
         <ToastContainer toasts={toasts} onDismiss={dismissToast} />
@@ -2662,26 +2754,29 @@ export default function Home() {
                 setIsCountingDown(false);
                 setAuctionEnded(false);
               }}
-              className={`${glass} px-3 py-2 rounded-xl text-xs font-bold text-gray-700 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-1.5`}
+              className="bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs px-3.5 py-2 rounded-xl text-xs font-bold text-gray-700 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-1.5 h-9"
               title="Return to Main Menu"
             >
-              <HomeIcon className="w-3.5 h-3.5 opacity-60" /> Main Screen
+              <HomeIcon className="w-3.5 h-3.5 text-gray-500" /> Main Screen
             </button>
+
             <button
               onClick={toggleSound}
-              className={`${glass} p-2 rounded-xl text-gray-600 hover:text-gray-900 transition`}
+              className="bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs w-9 h-9 rounded-xl text-gray-600 hover:text-gray-900 transition-all hover:scale-105 active:scale-95 flex items-center justify-center shrink-0"
+              title={isMuted ? "Unmute Audio" : "Mute Audio"}
             >
               {isMuted ? (
                 <VolumeX className="w-4 h-4 text-gray-400" />
               ) : (
-                <Volume2 className="w-4 h-4 text-amber-500" />
+                <Volume2 className="w-4 h-4 text-amber-600" />
               )}
             </button>
+
             <button
               onClick={() => setShowProfileModal(true)}
-              className={`${glass} px-3 py-2 rounded-xl text-xs font-bold text-gray-700 flex items-center gap-1.5`}
+              className="bg-white hover:bg-gray-50 border border-black/[0.08] shadow-xs px-3.5 py-2 rounded-xl text-xs font-bold text-gray-700 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center gap-1.5 h-9"
             >
-              <User className="w-3.5 h-3.5 opacity-50" /> Career Profile
+              <User className="w-3.5 h-3.5 text-gray-500" /> Career Profile
             </button>
           </div>
         </div>
@@ -2691,9 +2786,9 @@ export default function Home() {
           fixtures={fixtures}
           standings={standings}
           currentMatchIndex={currentMatchIndex}
-          userSquad={userTeam?.squad || []}
-          userPlayingXI={userPlayingXI.length >= 11 ? userPlayingXI : (userTeam?.squad || []).slice(0, 11)}
-          userImpactSubs={userImpactSubs.length > 0 ? userImpactSubs : (userTeam?.squad || []).slice(11)}
+          userSquad={resolvedUserSquad}
+          userPlayingXI={effectiveXI}
+          userImpactSubs={effectiveSubs}
           playoffs={playoffs || undefined}
           playerStats={tournamentPlayerStats}
           onUpdateLineup={handleUpdateLineup}
@@ -2724,22 +2819,22 @@ export default function Home() {
 
   const ratingBarColor =
     player?.rating >= 92
-      ? "#22c55e"
+      ? "#059669"
       : player?.rating >= 85
-        ? "#f59e0b"
-        : "#ef4444";
+        ? "#d97706"
+        : "#dc2626";
 
   return (
     <>
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <div
-        className={`${pageBg} text-gray-900 p-3 sm:p-4 pb-20 lg:pb-6`}
+        className={`${pageBg} text-gray-900 p-3 sm:p-4 pb-20 lg:pb-6 font-sans`}
         style={fontStyle}
       >
         <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-          <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-amber-200/25 blur-[120px]" />
-          <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-blue-200/25 blur-[120px]" />
+          <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-amber-200/30 blur-[120px]" />
+          <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-blue-200/30 blur-[120px]" />
           <div
             className="absolute top-1/3 left-1/3 w-[400px] h-[400px] rounded-full blur-[100px] transition-all duration-1000"
             style={{
@@ -2754,13 +2849,13 @@ export default function Home() {
         <div className="max-w-[1400px] mx-auto mb-3 sm:mb-4">
           <div className="hidden lg:flex items-center justify-between">
             <div
-              className={`${glass} rounded-2xl flex items-stretch overflow-hidden`}
+              className={`${glass} rounded-2xl flex items-stretch overflow-hidden border border-black/[0.06] shadow-sm`}
             >
               <div className="px-5 py-2.5 border-r border-black/[0.06]">
-                <span className="text-[9px] text-gray-400 font-bold uppercase tracking-[0.12em] block mb-0.5">
+                <span className="text-[9px] text-gray-500 font-bold uppercase tracking-wider block mb-0.5">
                   Your Purse
                 </span>
-                <span className="text-emerald-600 font-bold text-lg leading-tight tabular-nums">
+                <span className="text-emerald-700 font-score text-2xl leading-none tabular-nums tracking-wide">
                   ₹{userTeam?.purse} Cr
                 </span>
               </div>
@@ -2790,9 +2885,9 @@ export default function Home() {
                 <button
                   key={label}
                   onClick={action}
-                  className="px-5 py-2.5 border-r border-black/[0.06] last:border-r-0 text-[11px] font-semibold text-gray-500 hover:text-gray-900 hover:bg-black/[0.03] flex items-center gap-2 transition-all uppercase tracking-wide"
+                  className="px-5 py-2.5 border-r border-black/[0.06] last:border-r-0 text-[11px] font-bold text-gray-700 hover:text-gray-900 hover:bg-black/[0.02] flex items-center gap-2 transition-all uppercase tracking-wider"
                 >
-                  <Icon className="w-3.5 h-3.5" /> {label}
+                  <Icon className="w-3.5 h-3.5 text-amber-600" /> {label}
                 </button>
               ))}
             </div>
@@ -2801,96 +2896,88 @@ export default function Home() {
               {/* Sound Toggle */}
               <button
                 onClick={toggleSound}
-                className={`${glass} rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-gray-600 hover:text-gray-900 transition-all hover:scale-105 active:scale-95`}
+                className={`${glass} rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] font-bold text-gray-700 hover:text-gray-900 transition-all hover:scale-105 active:scale-95 uppercase tracking-wider border border-black/[0.06]`}
                 title={isMuted ? "Audio Muted" : "Audio Active"}
               >
                 {isMuted ? (
                   <VolumeX className="w-4 h-4 text-gray-400" />
                 ) : (
-                  <Volume2 className="w-4 h-4 text-amber-500 animate-pulse" />
+                  <Volume2 className="w-4 h-4 text-amber-600" />
                 )}
-                <span className="text-[10px] uppercase font-bold text-gray-500">
+                <span className="text-[10px] uppercase font-bold text-gray-700">
                   {isMuted ? "Muted" : "Audio ON"}
                 </span>
               </button>
 
-              <div className="bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl shadow-sm">
-                <span className="text-amber-700 text-[10px] font-bold uppercase tracking-[0.12em]">
+              <div className="bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl shadow-xs">
+                <span className="text-amber-800 text-[10px] font-bold uppercase tracking-wider">
                   Active Set: {player?.role}s
                 </span>
               </div>
 
               <button
                 onClick={() => setShowProfileModal(true)}
-                className={`${glass} rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-gray-600 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98]`}
+                className={`${glass} rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] font-bold text-gray-700 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98] uppercase tracking-wider border border-black/[0.06]`}
               >
-                <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0">
-                  <span className="text-white font-bold text-[8px] uppercase">
-                    {(
-                      authUser.user_metadata?.username ||
-                      authUser.user_metadata?.full_name ||
-                      authUser.email ||
-                      "U"
-                    )[0]}
-                  </span>
+                <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0 text-white font-bold text-[8px] uppercase">
+                  {(
+                    authUser.user_metadata?.username ||
+                    authUser.user_metadata?.full_name ||
+                    authUser.email ||
+                    "U"
+                  )[0]}
                 </div>
-                <User className="w-3.5 h-3.5 opacity-50" />
+                <User className="w-3.5 h-3.5 opacity-60" />
               </button>
             </div>
           </div>
 
           {/* Mobile Top Header */}
           <div className="flex lg:hidden items-center gap-2">
-            <div className={`${glass} rounded-xl flex flex-1 overflow-hidden`}>
+            <div className={`${glass} rounded-xl flex flex-1 overflow-hidden border border-black/[0.06]`}>
               <div className="px-3 py-2 border-r border-black/[0.06] flex-1">
-                <span className="text-[8px] text-gray-400 font-bold uppercase tracking-widest block">
+                <span className="text-[8px] text-gray-500 font-bold uppercase tracking-wider block">
                   Purse
                 </span>
-                <span className="text-emerald-600 font-bold text-sm leading-tight">
+                <span className="text-emerald-700 font-score text-lg leading-none">
                   ₹{userTeam?.purse} Cr
                 </span>
               </div>
-              <div className="px-2 py-1.5 border-r border-black/[0.06] flex items-center justify-center">
+              <div className="px-3 py-2 flex items-center">
                 <CircularTimerSm timer={timer} maxTime={10} />
               </div>
             </div>
-            <div className="flex gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <button
-                onClick={toggleSound}
-                className={`${glassDim} flex-shrink-0 rounded-xl p-2.5 text-gray-500 hover:text-gray-800 transition`}
-              >
-                {isMuted ? (
-                  <VolumeX className="w-4 h-4 text-gray-400" />
-                ) : (
-                  <Volume2 className="w-4 h-4 text-amber-500" />
-                )}
-              </button>
+
+            <div className="flex gap-1.5">
               <button
                 onClick={() => setShowReq(true)}
-                className={`${glassDim} flex-shrink-0 rounded-xl p-2.5 text-gray-500 hover:text-gray-800 transition`}
+                className={`${glass} rounded-xl p-2.5 text-gray-600 border border-black/[0.06]`}
+                title="Blueprint"
               >
-                <ClipboardList className="w-4 h-4" />
+                <ClipboardList className="w-4 h-4 text-amber-600" />
               </button>
               <button
                 onClick={() => {
                   setShowTeamsModal(true);
                   setViewingTeam(null);
                 }}
-                className={`${glassDim} flex-shrink-0 rounded-xl p-2.5 text-gray-500 hover:text-gray-800 transition`}
+                className={`${glass} rounded-xl p-2.5 text-gray-600 border border-black/[0.06]`}
+                title="Teams"
               >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setShowUnsoldModal(true)}
-                className={`${glassDim} flex-shrink-0 rounded-xl p-2.5 text-gray-500 hover:text-gray-800 transition`}
-              >
-                <Zap className="w-4 h-4" />
+                <LayoutGrid className="w-4 h-4 text-amber-600" />
               </button>
               <button
                 onClick={() => setShowProfileModal(true)}
-                className={`${glassDim} flex-shrink-0 rounded-xl p-2.5 text-gray-500 hover:text-gray-800 transition`}
+                className={`${glass} rounded-xl p-2 text-gray-600 border border-black/[0.06]`}
               >
-                <User className="w-4 h-4" />
+                <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-bold text-[8px]">
+                  {(
+                    authUser.user_metadata?.username ||
+                    authUser.user_metadata?.full_name ||
+                    authUser.email ||
+                    "U"
+                  )[0]}
+                </div>
               </button>
             </div>
           </div>
@@ -2899,9 +2986,9 @@ export default function Home() {
             <span className="text-[9px] text-gray-500 font-semibold whitespace-nowrap">
               Player {index + 1}/{players.length}
             </span>
-            <div className="flex-1 h-1 bg-black/[0.08] rounded-full overflow-hidden">
+            <div className="flex-1 h-1.5 bg-black/[0.06] rounded-full overflow-hidden">
               <div
-                className="h-full rounded-full bg-blue-500 transition-all duration-700"
+                className="h-full rounded-full bg-blue-500 transition-all duration-700 shadow-xs"
                 style={{ width: `${auctionProgressPct}%` }}
               />
             </div>
@@ -2915,8 +3002,8 @@ export default function Home() {
         <div className="max-w-[1400px] mx-auto flex gap-3">
           {/* Scout sidebar */}
           <div
-            className={`w-[220px] flex-col overflow-hidden rounded-2xl hidden lg:flex ${mobileTab === "scout"
-              ? "!flex fixed inset-0 z-40 w-full h-full rounded-none border-0 pb-20"
+            className={`w-[220px] flex-col overflow-hidden rounded-2xl hidden lg:flex border border-black/[0.06] shadow-sm ${mobileTab === "scout"
+              ? "!flex fixed inset-0 z-40 w-full h-full rounded-none border-0 pb-20 bg-slate-50"
               : ""
               } ${glass}`}
             style={{
@@ -2925,7 +3012,7 @@ export default function Home() {
             }}
           >
             <button
-              className="lg:hidden flex items-center gap-1 text-gray-500 text-xs font-bold uppercase mb-4 self-start"
+              className="lg:hidden flex items-center gap-1 text-gray-600 text-xs font-bold uppercase mb-4 self-start"
               onClick={() => setMobileTab("auction")}
             >
               <ChevronLeft className="w-4 h-4" /> Back to Auction
@@ -2938,7 +3025,7 @@ export default function Home() {
                 placeholder="Search players..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full bg-black/[0.04] border border-black/[0.08] rounded-xl py-2 pl-9 pr-3 text-[11px] outline-none focus:border-amber-400 transition text-gray-800 placeholder-gray-400"
+                className="w-full bg-white border border-black/[0.08] rounded-xl py-2 pl-9 pr-3 text-[11px] outline-none focus:border-amber-500 transition text-gray-900 placeholder-gray-400 font-sans shadow-xs"
                 style={fontStyle}
               />
             </div>
@@ -2960,8 +3047,8 @@ export default function Home() {
                   key={id}
                   onClick={() => setScoutFilter(id)}
                   className={`text-[9px] font-bold px-2 py-1 rounded-lg uppercase tracking-wider whitespace-nowrap transition-all ${scoutFilter === id
-                    ? "bg-gray-900 text-white shadow-sm"
-                    : "bg-black/[0.04] text-gray-500 hover:bg-black/[0.08]"
+                    ? "bg-amber-500 text-white shadow-xs"
+                    : "bg-white border border-black/[0.06] text-gray-600 hover:text-gray-900 hover:bg-gray-50"
                     }`}
                 >
                   {label}
@@ -2974,7 +3061,7 @@ export default function Home() {
                 ([role, list]) =>
                   list.length > 0 && (
                     <div key={role}>
-                      <h3 className="text-[9px] text-amber-600 font-black uppercase tracking-widest mb-1.5 border-l-2 border-amber-400 pl-2">
+                      <h3 className="text-[9px] text-amber-700 font-bold uppercase tracking-wider mb-1.5 border-l-2 border-amber-500 pl-2">
                         {role} ({list.length})
                       </h3>
                       <div className="space-y-0.5">
@@ -2992,24 +3079,24 @@ export default function Home() {
                               key={i}
                               className={`flex items-center justify-between py-1.5 px-1.5 rounded-lg border-b border-black/[0.04] transition-colors ${isPlayerSold
                                 ? "opacity-40"
-                                : "hover:bg-black/[0.03]"
+                                : "hover:bg-black/[0.02]"
                                 }`}
                             >
                               <div className="flex items-center gap-1.5 min-w-0 flex-1">
                                 {p.overseas && (
-                                  <Plane className="w-2.5 h-2.5 text-blue-500 shrink-0" />
+                                  <Plane className="w-2.5 h-2.5 text-blue-600 shrink-0" />
                                 )}
-                                <span className="text-[10px] text-gray-700 font-medium truncate">
+                                <span className="text-[10px] text-gray-800 font-medium truncate font-sans">
                                   {p.name}
                                 </span>
                               </div>
                               {isPlayerSold ? (
-                                <span className="text-[9px] font-bold text-red-500 flex-shrink-0 ml-1">
+                                <span className="text-[9px] font-bold text-rose-600 flex-shrink-0 ml-1">
                                   ₹{soldPrice}Cr
                                 </span>
                               ) : (
                                 <div className="flex items-center gap-1">
-                                  <span className="text-[9px] font-bold text-gray-400">
+                                  <span className="text-[9px] font-semibold text-gray-500">
                                     ★{p.rating}
                                   </span>
                                   <button
@@ -3043,54 +3130,54 @@ export default function Home() {
             {auctionEnded ? (
               /* Post-Auction Franchise Report Card */
               <div
-                className={`${glass} w-full max-w-2xl p-6 sm:p-8 rounded-[32px] text-center shadow-2xl space-y-6 overflow-y-auto max-h-[85vh] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
+                className={`${glass} w-full max-w-2xl p-6 sm:p-8 rounded-[32px] text-center shadow-2xl space-y-6 overflow-y-auto max-h-[85vh] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border border-black/[0.06]`}
               >
                 {/* Header Banner */}
-                <div className="flex items-center justify-between border-b border-black/[0.08] pb-4">
+                <div className="flex items-center justify-between border-b border-black/[0.06] pb-4">
                   <div className="flex items-center gap-3 text-left">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center p-2 shadow-md">
-                      <Trophy className="w-6 h-6 text-amber-500" />
+                    <div className="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center p-2 shadow-xs">
+                      <Trophy className="w-6 h-6 text-amber-600" />
                     </div>
                     <div>
-                      <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+                      <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 uppercase">
                         Mega Auction Concluded
                       </h1>
-                      <p className="text-xs text-gray-500 font-medium">
+                      <p className="text-xs text-gray-500 font-sans font-medium">
                         {selectedTeam} • Franchise Blueprint Evaluation
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 block">
                       Squad Rating
                     </span>
-                    <span className="text-2xl font-black text-amber-500 tabular-nums">
+                    <span className="text-3xl font-score text-amber-600 tabular-nums">
                       {squadEvaluation.grade}
                     </span>
                   </div>
                 </div>
 
                 {/* Big Launch Tournament Action Button */}
-                <div className="p-5 rounded-3xl bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border border-amber-500/30 text-left flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="p-5 rounded-3xl bg-gradient-to-r from-amber-100 via-orange-50 to-amber-100 border border-amber-300 text-left flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div>
-                    <h3 className="text-base font-extrabold text-gray-900">
+                    <h3 className="text-base font-extrabold text-gray-900 uppercase">
                       Take Your Squad to the 2026 Season!
                     </h3>
-                    <p className="text-xs text-gray-600 font-medium mt-0.5">
+                    <p className="text-xs text-gray-600 font-sans font-medium mt-0.5">
                       Compete across 14 league matches, climb the Points Table, and lift the Championship Trophy.
                     </p>
                   </div>
                   <button
                     onClick={startTournamentMode}
-                    className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white rounded-2xl font-bold text-sm shadow-xl hover:scale-105 transition-all shrink-0 flex items-center justify-center gap-2"
+                    className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-500 hover:from-amber-500 hover:to-orange-600 text-white rounded-2xl font-bold text-xs uppercase tracking-wider shadow-md shadow-amber-500/20 hover:scale-105 transition-all shrink-0 flex items-center justify-center gap-2"
                   >
-                    <Play className="w-4 h-4 fill-white" /> Launch Tournament
+                    <Play className="w-4 h-4 fill-current" /> Launch Tournament
                   </button>
                 </div>
 
                 {/* Squad Validation Badge */}
                 {!isSquadValid ? (
-                  <div className="bg-red-50 border border-red-200 p-3 rounded-2xl text-red-700 text-xs font-semibold flex items-center justify-center gap-2">
+                  <div className="bg-rose-100 border border-rose-300 p-3 rounded-2xl text-rose-800 text-xs font-bold flex items-center justify-center gap-2 font-sans">
                     <span>⚠️</span>
                     <span>
                       Squad Incomplete: Required (5 Bat, 2 WK, 4 All, 4 Bowl).
@@ -3099,8 +3186,8 @@ export default function Home() {
                     </span>
                   </div>
                 ) : (
-                  <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl text-emerald-700 text-xs font-semibold flex items-center justify-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <div className="bg-emerald-100 border border-emerald-300 p-3 rounded-2xl text-emerald-800 text-xs font-bold flex items-center justify-center gap-2 font-sans">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     <span>
                       Championship Compliant Squad: 15 Players Locked & Loaded!
                     </span>
@@ -3109,41 +3196,41 @@ export default function Home() {
 
                 {/* Stat Highlights Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className="p-3.5 rounded-2xl bg-black/[0.03] border border-black/[0.05] text-left">
-                    <span className="text-[9px] font-bold uppercase text-gray-400 block mb-0.5">
+                  <div className="p-3.5 rounded-2xl bg-white border border-black/[0.06] text-left shadow-xs">
+                    <span className="text-[9px] font-bold uppercase text-gray-500 block mb-0.5">
                       Purse Left
                     </span>
-                    <span className="text-[18px] font-extrabold text-emerald-600 tabular-nums">
+                    <span className="text-[22px] font-score text-emerald-700 tabular-nums leading-none">
                       ₹{userTeam?.purse} Cr
                     </span>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-black/[0.03] border border-black/[0.05] text-left">
-                    <span className="text-[9px] font-bold uppercase text-gray-400 block mb-0.5">
+                  <div className="p-3.5 rounded-2xl bg-white border border-black/[0.06] text-left shadow-xs">
+                    <span className="text-[9px] font-bold uppercase text-gray-500 block mb-0.5">
                       Avg XI Rating
                     </span>
-                    <span className="text-[18px] font-extrabold text-amber-600 tabular-nums">
+                    <span className="text-[22px] font-score text-amber-600 tabular-nums leading-none">
                       ★ {squadEvaluation.avgRating}
                     </span>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-black/[0.03] border border-black/[0.05] text-left">
-                    <span className="text-[9px] font-bold uppercase text-gray-400 block mb-0.5">
+                  <div className="p-3.5 rounded-2xl bg-white border border-black/[0.06] text-left shadow-xs">
+                    <span className="text-[9px] font-bold uppercase text-gray-500 block mb-0.5">
                       Top Steal
                     </span>
-                    <span className="text-[12px] font-bold text-gray-800 truncate block">
+                    <span className="text-[12px] font-bold text-gray-900 truncate block font-sans">
                       {squadEvaluation.bestBuy?.name || "None"}
                     </span>
-                    <span className="text-[10px] text-emerald-600 font-semibold">
+                    <span className="text-[10px] text-emerald-700 font-bold">
                       ₹{squadEvaluation.bestBuy?.price} Cr
                     </span>
                   </div>
-                  <div className="p-3.5 rounded-2xl bg-black/[0.03] border border-black/[0.05] text-left">
-                    <span className="text-[9px] font-bold uppercase text-gray-400 block mb-0.5">
+                  <div className="p-3.5 rounded-2xl bg-white border border-black/[0.06] text-left shadow-xs">
+                    <span className="text-[9px] font-bold uppercase text-gray-500 block mb-0.5">
                       Marquee Buy
                     </span>
-                    <span className="text-[12px] font-bold text-gray-800 truncate block">
+                    <span className="text-[12px] font-bold text-gray-900 truncate block font-sans">
                       {squadEvaluation.marqueeBuy?.name || "None"}
                     </span>
-                    <span className="text-[10px] text-red-600 font-semibold">
+                    <span className="text-[10px] text-rose-600 font-bold">
                       ₹{squadEvaluation.marqueeBuy?.price} Cr
                     </span>
                   </div>
@@ -3160,19 +3247,19 @@ export default function Home() {
                 <div className="flex gap-3 pt-2">
                   <button
                     onClick={() => setShowTeamsModal(true)}
-                    className={`${glass} flex-1 py-3.5 rounded-2xl font-bold text-sm text-gray-800 hover:scale-[1.02] transition`}
+                    className={`${glass} flex-1 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-wider text-gray-700 hover:text-gray-900 hover:scale-[1.02] transition`}
                   >
                     View All 10 Teams
                   </button>
                   <button
                     onClick={() => setShowProfileModal(true)}
-                    className={`${glass} flex-1 py-3.5 rounded-2xl font-bold text-sm text-gray-800 hover:scale-[1.02] transition`}
+                    className={`${glass} flex-1 py-3.5 rounded-2xl font-bold text-xs uppercase tracking-wider text-gray-700 hover:text-gray-900 hover:scale-[1.02] transition`}
                   >
                     Career History
                   </button>
                   <button
                     onClick={() => window.location.reload()}
-                    className="flex-1 bg-gray-900 text-white py-3.5 rounded-2xl font-bold hover:scale-[1.02] transition text-sm flex items-center justify-center gap-2 shadow-lg"
+                    className="flex-1 bg-amber-500 hover:bg-amber-600 text-white py-3.5 rounded-2xl font-bold text-xs uppercase tracking-wider hover:scale-[1.02] transition flex items-center justify-center gap-2 shadow-md shadow-amber-500/20"
                   >
                     <RotateCcw className="w-4 h-4" /> New Auction
                   </button>
@@ -3183,15 +3270,15 @@ export default function Home() {
               <>
                 {/* Bidding War Banner */}
                 {biddingWar && (
-                  <div className="w-full max-w-lg rounded-2xl bg-gradient-to-r from-red-500 via-amber-500 to-red-500 p-0.5 shadow-lg animate-war">
-                    <div className="bg-white/95 rounded-[14px] px-4 py-2 flex items-center justify-between">
+                  <div className="w-full max-w-lg rounded-2xl bg-gradient-to-r from-red-500 via-amber-500 to-red-500 p-0.5 shadow-md animate-war">
+                    <div className="bg-white rounded-[14px] px-4 py-2 flex items-center justify-between border border-red-200">
                       <div className="flex items-center gap-2">
                         <Flame className="w-4 h-4 text-red-500 animate-bounce" />
-                        <span className="text-[11px] font-black uppercase tracking-wider text-red-600">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-red-700">
                           Bidding War: {biddingWar.team1} vs {biddingWar.team2}
                         </span>
                       </div>
-                      <span className="text-[10px] font-bold text-amber-600 uppercase tracking-widest">
+                      <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider">
                         HIGH STAKES
                       </span>
                     </div>
@@ -3200,32 +3287,39 @@ export default function Home() {
 
                 {/* Holographic Player Card */}
                 <div
-                  className={`w-full max-w-lg rounded-[32px] p-6 sm:p-8 text-center transition-all duration-500 relative overflow-hidden ${glass}`}
+                  className={`w-full max-w-lg rounded-[32px] p-6 sm:p-8 text-center transition-all duration-300 relative overflow-hidden ${glass} border border-black/[0.06]`}
                   style={{
                     boxShadow: isFavoriteActive
-                      ? `0 0 0 3px #fef3c7, 0 20px 60px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.9)`
+                      ? `0 0 0 2px #f59e0b, 0 10px 30px rgba(0,0,0,0.08)`
                       : currentBidder
-                        ? `0 0 0 2px ${teamColors[currentBidder]}30, 0 20px 60px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)`
-                        : `0 20px 60px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)`,
+                        ? `0 0 0 2px ${teamColors[currentBidder]}60, 0 10px 30px rgba(0,0,0,0.08)`
+                        : `0 10px 30px rgba(0,0,0,0.08)`,
                   }}
                 >
                   {/* Top Bar inside Card */}
                   <div className="flex items-center justify-between mb-3">
                     <div
-                      className={`text-[9px] uppercase font-bold tracking-[0.18em] px-3 py-1 rounded-full ${roleBadgeClass}`}
+                      className={`text-[9px] uppercase font-bold tracking-wider px-3 py-1 rounded-full ${player?.role === "Batsman"
+                        ? "bg-blue-100 text-blue-700 border border-blue-200"
+                        : player?.role === "Bowler"
+                          ? "bg-rose-100 text-rose-700 border border-rose-200"
+                          : player?.role === "All-rounder"
+                            ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                            : "bg-amber-100 text-amber-700 border border-amber-200"
+                        }`}
                     >
                       {player?.role}
                     </div>
 
                     <div className="flex items-center gap-1.5">
                       {player?.overseas && (
-                        <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1">
+                        <span className="bg-cyan-100 text-cyan-800 border border-cyan-300 text-[9px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full flex items-center gap-1">
                           <Plane className="w-2.5 h-2.5" /> Overseas
                         </span>
                       )}
                       <button
                         onClick={() => player && toggleFavorite(player.name)}
-                        className="p-1.5 rounded-full hover:bg-black/5 transition active:scale-125"
+                        className="p-1.5 rounded-full hover:bg-black/[0.05] transition active:scale-125"
                       >
                         <Star
                           className={`w-4 h-4 ${isFavoriteActive
@@ -3237,18 +3331,18 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <h1 className="text-[28px] sm:text-[36px] font-extrabold tracking-[-0.04em] text-gray-900 leading-tight mb-2">
+                  <h1 className="text-[28px] sm:text-[36px] font-extrabold tracking-tight text-gray-900 leading-tight mb-2 uppercase">
                     {player?.name}
                   </h1>
 
                   <div className="flex items-center justify-center gap-2 flex-wrap mb-5">
-                    <span className="bg-black/[0.05] border border-black/[0.07] px-3 py-1 rounded-full text-[10px] text-gray-700 font-semibold">
+                    <span className="bg-white border border-black/[0.06] px-3 py-1 rounded-full text-[10px] text-amber-700 font-bold shadow-xs">
                       ⭐ {player?.rating} Rating
                     </span>
-                    <span className="bg-black/[0.05] border border-black/[0.07] px-3 py-1 rounded-full text-[10px] text-gray-600 font-medium">
+                    <span className="bg-white border border-black/[0.06] px-3 py-1 rounded-full text-[10px] text-gray-600 font-medium font-sans shadow-xs">
                       {player?.style}
                     </span>
-                    <span className="bg-black/[0.05] border border-black/[0.07] px-3 py-1 rounded-full text-[10px] text-gray-700 font-semibold uppercase tracking-wider">
+                    <span className="bg-white border border-black/[0.06] px-3 py-1 rounded-full text-[10px] text-gray-600 font-bold uppercase tracking-wider shadow-xs">
                       {player?.country}
                     </span>
                   </div>
@@ -3256,7 +3350,7 @@ export default function Home() {
                   {/* Rating Meter Bar */}
                   <div className="mb-5">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-[9px] text-gray-400 font-semibold uppercase tracking-widest">
+                      <span className="text-[9px] text-gray-500 font-bold uppercase tracking-wider">
                         Player Overall Rating
                       </span>
                       <span
@@ -3266,7 +3360,7 @@ export default function Home() {
                         {player?.rating} / 99
                       </span>
                     </div>
-                    <div className="w-full h-[4px] bg-black/[0.07] rounded-full overflow-hidden">
+                    <div className="w-full h-[5px] bg-black/[0.06] rounded-full overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all duration-700"
                         style={{
@@ -3281,15 +3375,15 @@ export default function Home() {
 
                   {/* Valuation Display */}
                   <div className="flex items-center justify-between px-2 mb-1">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-[0.12em]">
+                    <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">
                       Base: ₹{player?.base} Cr
                     </span>
-                    <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-[0.12em]">
+                    <span className="text-[10px] text-emerald-700 font-extrabold uppercase tracking-wider">
                       Current Valuation
                     </span>
                   </div>
 
-                  <div className="text-[48px] sm:text-[60px] font-black text-emerald-600 tabular-nums tracking-[-0.05em] leading-none mb-4 drop-shadow-sm">
+                  <div className="text-[52px] sm:text-[68px] font-score text-emerald-700 tabular-nums leading-none mb-4">
                     ₹{bid} Cr
                   </div>
 
@@ -3298,11 +3392,11 @@ export default function Home() {
                     className="flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-2xl mb-5 transition-all duration-300"
                     style={{
                       background: currentBidder
-                        ? `${teamColors[currentBidder]}0f`
+                        ? `${teamColors[currentBidder]}18`
                         : "rgba(0,0,0,0.03)",
                       border: `1px solid ${currentBidder
-                        ? `${teamColors[currentBidder]}30`
-                        : "rgba(0,0,0,0.06)"
+                        ? `${teamColors[currentBidder]}44`
+                        : "rgba(0,0,0,0.08)"
                         }`,
                     }}
                   >
@@ -3314,11 +3408,11 @@ export default function Home() {
                       />
                     )}
                     <span
-                      className="text-[13px] font-bold"
+                      className="text-[13px] font-bold uppercase tracking-wider"
                       style={{
                         color: currentBidder
                           ? teamColors[currentBidder]
-                          : "#9ca3af",
+                          : "#64748b",
                       }}
                     >
                       {currentBidder
@@ -3333,71 +3427,72 @@ export default function Home() {
                     <button
                       onClick={() => increaseBid()}
                       disabled={currentBidder === userTeam?.name || sold}
-                      className="w-full py-4 rounded-2xl font-bold text-[15px] transition-all duration-300 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
+                      className="w-full py-4 rounded-2xl font-bold text-xs uppercase tracking-wider transition-all duration-300 active:scale-[0.98] shadow-md flex items-center justify-center gap-2 text-white"
                       style={{
                         background:
                           currentBidder === userTeam?.name
-                            ? "linear-gradient(135deg, #d1fae5, #a7f3d0)"
+                            ? "linear-gradient(135deg, #059669, #047857)"
                             : currentBidder
                               ? `linear-gradient(135deg, ${teamColors[currentBidder]}, ${teamColors[currentBidder]}cc)`
                               : "linear-gradient(135deg, #f59e0b, #ea580c)",
-                        color:
-                          currentBidder === userTeam?.name ? "#065f46" : "#fff",
                         cursor:
                           currentBidder === userTeam?.name
                             ? "not-allowed"
                             : "pointer",
                         opacity: currentBidder === userTeam?.name ? 0.9 : 1,
+                        boxShadow: "0 4px 14px rgba(245,158,11,0.25)",
                       }}
                     >
                       {currentBidder === userTeam?.name ? (
                         <>
-                          <CheckCircle2 className="w-5 h-5" /> You're Winning
+                          <CheckCircle2 className="w-5 h-5 text-white" /> You're Winning
                         </>
                       ) : (
                         <>
-                          <Zap className="w-4 h-4 animate-bounce" />
-                          Raise Bid (₹
-                          {(
-                            bid + (bid >= 20 ? 1 : bid >= 10 ? 0.5 : 0.25)
-                          ).toFixed(2)}{" "}
-                          Cr)
+                          <Zap className="w-4 h-4 animate-bounce text-white" />
+                          <span className="text-white">
+                            Raise Bid (₹
+                            {(
+                              bid + (bid >= 20 ? 1 : bid >= 10 ? 0.5 : 0.25)
+                            ).toFixed(2)}{" "}
+                            Cr)
+                          </span>
                         </>
                       )}
                     </button>
 
                     {/* Secondary Tactical Jump Bid Options & Skip Button */}
                     {!sold && (
-                      <div className="flex gap-1.5 pt-1">
+                      <div className="flex gap-1 sm:gap-1.5 pt-1">
                         {currentBidder !== userTeam?.name && (
                           <>
                             <button
                               onClick={() => increaseBid(0.5)}
-                              className="flex-1 py-2 rounded-xl bg-black/[0.04] hover:bg-black/[0.08] text-[11px] font-bold text-gray-700 transition"
+                              className="flex-1 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-gray-50 border border-black/[0.08] text-[10px] sm:text-[11px] font-bold text-gray-700 hover:text-gray-900 transition shadow-xs active:scale-95"
                               title="Jump by ₹50 Lakhs"
                             >
                               +₹50L
                             </button>
                             <button
                               onClick={() => increaseBid(1.0)}
-                              className="flex-1 py-2 rounded-xl bg-black/[0.04] hover:bg-black/[0.08] text-[11px] font-bold text-gray-700 transition"
+                              className="flex-1 py-2 sm:py-2.5 rounded-xl bg-white hover:bg-gray-50 border border-black/[0.08] text-[10px] sm:text-[11px] font-bold text-gray-700 hover:text-gray-900 transition shadow-xs active:scale-95"
                               title="Jump by ₹1.00 Crore"
                             >
                               +₹1.0Cr
                             </button>
                             <button
                               onClick={() => increaseBid(2.0)}
-                              className="flex-1 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-bold text-amber-800 transition"
+                              className="flex-1 py-2 sm:py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-[10px] sm:text-[11px] font-bold text-amber-800 transition shadow-xs active:scale-95"
                               title="Power Jump by ₹2.00 Crore"
                             >
-                              +₹2.0Cr 💥
+                              +₹2.0Cr
                             </button>
                           </>
                         )}
                         <button
                           onClick={skipPlayer}
-                          className="flex-1 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-[11px] font-bold text-red-600 transition flex items-center justify-center gap-1 shadow-sm active:scale-95"
-                          title="Skip player: AI franchises will bid realistically and win at market valuation"
+                          className="flex-1 py-2 sm:py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-[10px] sm:text-[11px] font-bold text-rose-800 transition flex items-center justify-center gap-1 shadow-xs active:scale-95"
+                          title="Skip player"
                         >
                           Skip ⏭️
                         </button>
@@ -3408,38 +3503,38 @@ export default function Home() {
 
                 {/* Live Commentary Feed */}
                 <div
-                  className={`w-full max-w-lg rounded-2xl p-4 text-left relative overflow-hidden ${glass}`}
+                  className={`w-full max-w-lg rounded-2xl p-4 text-left relative overflow-hidden ${glass} border border-black/[0.06] shadow-xs`}
                   style={{ height: "112px" }}
                 >
-                  <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
+                  <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-500/40 to-transparent" />
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-1.5">
-                      <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                      <span className="text-[8px] uppercase font-black tracking-[0.15em] text-gray-500">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-[9px] uppercase font-bold tracking-wider text-gray-500">
                         Live Auction Desk Feed
                       </span>
                     </div>
-                    <span className="text-[8px] text-gray-400 font-mono tracking-wider">
+                    <span className="text-[9px] text-amber-700 font-mono tracking-wider font-bold">
                       Season 2026
                     </span>
                   </div>
-                  <div className="space-y-1.5 overflow-y-auto h-[65px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="space-y-1.5 overflow-y-auto h-[65px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden font-sans">
                     {commentary.map((line, idx) => (
                       <div
                         key={idx}
-                        className={`flex items-start gap-2 transition-all duration-300 ${idx === 0 ? "" : "opacity-40"
+                        className={`flex items-start gap-2 transition-all duration-300 ${idx === 0 ? "" : "opacity-50"
                           }`}
                       >
                         <span
-                          className={`text-[8px] mt-0.5 flex-shrink-0 ${idx === 0 ? "text-amber-600" : "text-gray-400"
+                          className={`text-[8px] mt-0.5 flex-shrink-0 ${idx === 0 ? "text-amber-600 font-bold" : "text-gray-400"
                             }`}
                         >
                           {idx === 0 ? "▶" : "•"}
                         </span>
                         <p
                           className={`leading-[1.4] flex-1 ${idx === 0
-                            ? "text-[11px] font-medium text-gray-800"
-                            : "text-[10px] text-gray-500"
+                            ? "text-[11px] font-semibold text-gray-900"
+                            : "text-[10px] text-gray-600"
                             }`}
                         >
                           {line}
@@ -3454,8 +3549,8 @@ export default function Home() {
 
           {/* Right Column: User Squad & Blueprint Tracker */}
           <div
-            className={`w-[220px] overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl hidden lg:block ${mobileTab === "squad"
-              ? "!block fixed inset-0 z-40 w-full rounded-none border-0 pb-20 overflow-y-auto"
+            className={`w-[220px] overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl hidden lg:block border border-black/[0.06] shadow-sm ${mobileTab === "squad"
+              ? "!block fixed inset-0 z-40 w-full rounded-none border-0 pb-20 overflow-y-auto bg-slate-50"
               : ""
               } ${glass}`}
             style={{
@@ -3464,19 +3559,14 @@ export default function Home() {
             }}
           >
             <button
-              className="lg:hidden flex items-center gap-1 text-gray-500 text-xs font-bold uppercase mb-4"
+              className="lg:hidden flex items-center gap-1 text-gray-600 text-xs font-bold uppercase mb-4"
               onClick={() => setMobileTab("auction")}
             >
               <ChevronLeft className="w-4 h-4" /> Back to Auction
             </button>
-            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-black/[0.04] border border-black/[0.06] mb-3">
+            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-black/[0.06] mb-3 shadow-xs">
               <div
-                className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden bg-white border border-black/[0.08] flex-shrink-0"
-                style={{
-                  boxShadow: userTeam?.name
-                    ? `0 0 12px ${teamColors[userTeam.name]}44`
-                    : undefined,
-                }}
+                className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden bg-white border border-black/[0.08] flex-shrink-0 shadow-xs"
               >
                 {userTeam?.name && (
                   <img
@@ -3487,20 +3577,20 @@ export default function Home() {
                 )}
               </div>
               <div className="min-w-0 text-left">
-                <p className="text-[12px] font-semibold text-gray-900 truncate">
-                  {playerName || "Team Owner"}
+                <p className="text-[12px] font-extrabold text-gray-900 truncate uppercase">
+                  {playerName || "Team Director"}
                 </p>
-                <p className="text-[10px] text-gray-400 truncate">
+                <p className="text-[10px] text-amber-700 font-bold truncate">
                   {userTeam?.name}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 mb-3">
-              <span className="text-[10px] font-semibold text-emerald-700">
+              <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
                 Purse left
               </span>
-              <span className="text-[14px] font-bold text-emerald-600">
+              <span className="text-xl font-score text-emerald-700 leading-none">
                 ₹{userTeam?.purse} Cr
               </span>
             </div>
@@ -3514,11 +3604,11 @@ export default function Home() {
                     alt=""
                   />
                 )}
-                <span className="text-[9px] font-bold uppercase tracking-widest text-gray-400">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
                   Squad {userTeam?.squad.length || 0}/15
                 </span>
               </div>
-              <span className="text-[9px] font-bold text-gray-400">
+              <span className="text-[9px] font-bold text-blue-600">
                 ✈ {userTeam?.squad.filter((p: any) => p.overseas).length || 0}/4
               </span>
             </div>
@@ -3527,34 +3617,34 @@ export default function Home() {
               {userTeam?.squad.map((p: any, i: number) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between py-2 px-2 rounded-xl hover:bg-black/[0.03] transition border border-transparent hover:border-black/[0.05]"
+                  className="flex items-center justify-between py-2 px-2 rounded-xl hover:bg-black/[0.02] transition border border-transparent hover:border-black/[0.04]"
                 >
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <span
                       className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${p.role === "Batsman"
                         ? "bg-blue-500"
                         : p.role === "Bowler"
-                          ? "bg-red-500"
+                          ? "bg-rose-500"
                           : p.role === "All-rounder"
                             ? "bg-emerald-500"
                             : "bg-amber-500"
                         }`}
                     />
-                    <span className="text-[10px] text-gray-700 truncate font-medium">
+                    <span className="text-[10px] text-gray-800 truncate font-semibold font-sans">
                       {p.name}
                     </span>
                     {p.overseas && (
-                      <Plane className="w-2.5 h-2.5 text-blue-500 shrink-0" />
+                      <Plane className="w-2.5 h-2.5 text-blue-600 shrink-0" />
                     )}
                   </div>
-                  <span className="text-[10px] font-bold text-emerald-600 tabular-nums flex-shrink-0 ml-1">
+                  <span className="text-[10px] font-bold text-emerald-700 tabular-nums flex-shrink-0 ml-1">
                     ₹{p.price}Cr
                   </span>
                 </div>
               ))}
 
               {userTeam?.squad.length === 0 && (
-                <p className="text-center text-gray-400 py-10 text-xs italic">
+                <p className="text-center text-gray-400 py-10 text-xs italic font-sans">
                   No players signed yet. Raise your paddle!
                 </p>
               )}
@@ -3564,7 +3654,7 @@ export default function Home() {
 
         {/* Mobile Bottom Navigation */}
         <div
-          className={`fixed bottom-0 left-0 right-0 z-30 lg:hidden ${glass} rounded-none border-x-0 border-b-0`}
+          className={`fixed bottom-0 left-0 right-0 z-30 lg:hidden ${glass} rounded-none border-x-0 border-b-0 border-t border-black/[0.08] shadow-lg`}
         >
           <div className="flex">
             {(
@@ -3577,11 +3667,11 @@ export default function Home() {
               <button
                 key={id}
                 onClick={() => setMobileTab(id)}
-                className={`flex-1 flex flex-col items-center gap-1 py-3 text-[9px] font-bold uppercase tracking-widest transition-colors ${mobileTab === id ? "text-amber-600" : "text-gray-400"
+                className={`flex-1 flex flex-col items-center gap-1 py-3 text-[9px] font-bold uppercase tracking-wider transition-colors ${mobileTab === id ? "text-amber-600" : "text-gray-400"
                   }`}
               >
                 <Icon
-                  className={`w-5 h-5 ${mobileTab === id ? "text-amber-500" : "text-gray-400"
+                  className={`w-5 h-5 ${mobileTab === id ? "text-amber-600" : "text-gray-400"
                     }`}
                 />
                 {label}
@@ -3592,20 +3682,20 @@ export default function Home() {
 
         {/* Desktop Footer */}
         <footer
-          className="max-w-[1400px] mx-auto mt-8 px-2 hidden lg:block"
+          className="max-w-[1400px] mx-auto mt-8 px-2 hidden lg:block font-sans"
           style={fontStyle}
         >
           <div className="pt-5 border-t border-black/[0.06] flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex flex-col items-center md:items-start">
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span className="text-gray-800 font-bold text-sm uppercase tracking-widest">
-                  AuctionArena. 2026
+                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-gray-900 font-extrabold text-sm uppercase tracking-wider">
+                  AuctionArena<span className="text-amber-500">.</span> 2026
                 </span>
               </div>
-              <p className="text-gray-400 text-xs font-medium">
+              <p className="text-gray-500 text-xs font-sans">
                 Made by{" "}
-                <span className="text-gray-700 font-semibold">Laksh Dave</span>
+                <span className="text-amber-700 font-semibold">Laksh Dave</span>
               </p>
             </div>
             <div className="flex items-center gap-6">
@@ -3613,7 +3703,7 @@ export default function Home() {
                 href="https://github.com/Laksh63dave"
                 target="_blank"
                 rel="noreferrer"
-                className="text-gray-400 hover:text-gray-900 transition-all text-xs font-bold uppercase tracking-widest"
+                className="text-gray-500 hover:text-gray-900 transition-all text-xs font-bold uppercase tracking-wider"
               >
                 Github
               </a>
@@ -3621,7 +3711,7 @@ export default function Home() {
                 href="https://www.instagram.com/lakshhh_63/"
                 target="_blank"
                 rel="noreferrer"
-                className="text-gray-400 hover:text-pink-500 transition-all text-xs font-bold uppercase tracking-widest"
+                className="text-gray-500 hover:text-pink-600 transition-all text-xs font-bold uppercase tracking-wider"
               >
                 Instagram
               </a>
@@ -3629,12 +3719,12 @@ export default function Home() {
                 href="https://www.linkedin.com/in/laksh63dave"
                 target="_blank"
                 rel="noreferrer"
-                className="text-gray-400 hover:text-blue-500 transition-all text-xs font-bold uppercase tracking-widest"
+                className="text-gray-500 hover:text-cyan-600 transition-all text-xs font-bold uppercase tracking-wider"
               >
                 LinkedIn
               </a>
             </div>
-            <div className="text-[10px] text-gray-300 font-medium">
+            <div className="text-[10px] text-gray-400 font-medium font-sans">
               © 2026 Laksh Dave. All rights reserved.
             </div>
           </div>
@@ -3644,32 +3734,32 @@ export default function Home() {
       {/* Sold / Unsold Hammer Presentation Modal */}
       {sold && soldPlayer && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-white/60 backdrop-blur-2xl px-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md px-4 font-sans"
           style={fontStyle}
         >
           <div
-            className={`${glass} px-10 py-10 rounded-[32px] text-center w-full max-w-sm shadow-2xl animate-hammer`}
+            className={`${glass} px-10 py-10 rounded-[32px] text-center w-full max-w-sm shadow-2xl animate-hammer border border-white/80`}
           >
-            <p className="text-[9px] font-black text-gray-400 mb-4 uppercase tracking-[0.35em]">
+            <p className="text-[9px] font-bold text-amber-700 mb-4 uppercase tracking-[0.25em]">
               {soldPlayer.price === "UNSOLD" ? "hammer down." : "sold to."}
             </p>
             {currentBidder && soldPlayer.price !== "UNSOLD" && (
               <img
                 src={teamLogos[currentBidder]}
-                className="w-16 h-16 mx-auto mb-4 object-contain drop-shadow-md"
+                className="w-16 h-16 mx-auto mb-4 object-contain"
                 alt=""
               />
             )}
-            <p className="text-[26px] font-bold tracking-[-0.03em] text-gray-900 mb-1">
+            <p className="text-[26px] font-extrabold tracking-tight text-gray-900 mb-1 uppercase">
               {soldPlayer.name}
             </p>
-            <p className="text-sm text-gray-500 mb-5 font-semibold uppercase tracking-wide">
+            <p className="text-xs text-amber-700 mb-5 font-bold uppercase tracking-wider">
               {currentBidder || "No Bids Placed"}
             </p>
             <div
-              className={`text-[32px] font-black tabular-nums ${soldPlayer.price === "UNSOLD"
-                ? "text-red-500"
-                : "text-emerald-600"
+              className={`text-[44px] font-score leading-none tabular-nums ${soldPlayer.price === "UNSOLD"
+                ? "text-rose-600"
+                : "text-emerald-700"
                 }`}
             >
               {soldPlayer.price === "UNSOLD"
@@ -3683,29 +3773,29 @@ export default function Home() {
       {/* Set Change Intro Modal */}
       {showSetIntro && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-white/70 backdrop-blur-3xl px-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-xl px-4 font-sans"
           style={fontStyle}
         >
           <div className="text-center">
             <div className="flex justify-center mb-6">
-              <div className="p-5 sm:p-6 rounded-full bg-amber-50 border border-amber-200 shadow-xl">
-                <Zap className="w-12 h-12 sm:w-16 sm:h-16 text-amber-500 animate-pulse" />
+              <div className="p-5 sm:p-6 rounded-full bg-amber-100 border border-amber-300 shadow-md">
+                <Zap className="w-12 h-12 sm:w-16 sm:h-16 text-amber-600 animate-pulse" />
               </div>
             </div>
-            <h2 className="text-gray-400 text-sm font-bold uppercase tracking-[0.5em] mb-2">
+            <h2 className="text-white/80 text-sm font-bold uppercase tracking-[0.3em] mb-2">
               Set Complete
             </h2>
-            <h1 className="text-[42px] sm:text-[64px] md:text-[88px] font-black text-gray-900 tracking-[-0.05em] mb-4 uppercase leading-none">
-              UP NEXT: <span className="text-amber-500">{currentSet}s</span>
+            <h1 className="text-[42px] sm:text-[64px] md:text-[88px] font-extrabold text-white tracking-tight mb-4 uppercase leading-none">
+              UP NEXT: <span className="text-amber-400">{currentSet}s</span>
             </h1>
-            <p className="text-gray-500 text-sm font-medium">
+            <p className="text-white/80 text-sm font-sans font-medium">
               Specialist round beginning. Recalibrate your budget...
             </p>
             <div className="mt-8 flex justify-center gap-2">
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="w-2 h-2 rounded-full bg-amber-400 animate-bounce"
+                  className="w-2 h-2 rounded-full bg-amber-400 animate-bounce shadow-xs"
                   style={{ animationDelay: `${i * 0.15}s` }}
                 />
               ))}
@@ -3717,23 +3807,23 @@ export default function Home() {
       {/* Unsold Players Modal */}
       {showUnsoldModal && (
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/20 backdrop-blur-md px-4 pb-4 sm:pb-0"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-md px-4 pb-4 sm:pb-0 font-sans"
           style={fontStyle}
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowUnsoldModal(false);
           }}
         >
           <div
-            className={`${glass} w-full max-w-md rounded-[28px] overflow-hidden flex flex-col`}
+            className={`${glass} w-full max-w-md rounded-[28px] overflow-hidden flex flex-col border border-white/80 shadow-2xl`}
             style={{ maxHeight: "75vh" }}
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.06]">
-              <h2 className="text-sm font-bold text-gray-900 uppercase tracking-widest">
+              <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">
                 Unsold Players ({unsoldPlayers.length})
               </h2>
               <button
                 onClick={() => setShowUnsoldModal(false)}
-                className="w-7 h-7 rounded-full bg-black/[0.06] flex items-center justify-center text-gray-500 hover:text-gray-800 transition text-sm font-bold"
+                className="w-7 h-7 rounded-full bg-black/[0.05] flex items-center justify-center text-gray-600 hover:text-gray-900 transition text-sm font-bold"
               >
                 ✕
               </button>
@@ -3743,18 +3833,18 @@ export default function Home() {
                 unsoldPlayers.map((p, i) => (
                   <div
                     key={i}
-                    className="py-3 border-b border-black/[0.05] flex justify-between items-center"
+                    className="py-3 border-b border-black/[0.04] flex justify-between items-center"
                   >
-                    <span className="text-[13px] font-medium text-gray-800">
+                    <span className="text-[13px] font-semibold text-gray-900 font-sans">
                       {p.name}
                     </span>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wide">
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
                       {p.role} • {p.country}
                     </span>
                   </div>
                 ))
               ) : (
-                <p className="text-center text-gray-400 py-10 text-sm italic">
+                <p className="text-center text-gray-400 py-10 text-sm italic font-sans">
                   No players unsold yet.
                 </p>
               )}
@@ -3766,33 +3856,33 @@ export default function Home() {
       {/* Teams Breakdown Modal */}
       {showTeamsModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/20 backdrop-blur-md px-4 pb-4 sm:pb-0"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-md px-4 pb-4 sm:pb-0 font-sans"
           style={fontStyle}
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowTeamsModal(false);
           }}
         >
           <div
-            className={`${glass} w-full max-w-md rounded-[28px] overflow-hidden flex flex-col`}
+            className={`${glass} w-full max-w-md rounded-[28px] overflow-hidden flex flex-col border border-white/80 shadow-2xl`}
             style={{ maxHeight: "75vh" }}
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.06]">
               {viewingTeam ? (
                 <button
                   onClick={() => setViewingTeam(null)}
-                  className="flex items-center gap-1 text-gray-500 hover:text-gray-800 transition text-xs font-bold uppercase"
+                  className="flex items-center gap-1 text-gray-600 hover:text-gray-900 transition text-xs font-bold uppercase tracking-wider"
                 >
                   <ChevronLeft className="w-4 h-4" /> Back
                 </button>
               ) : (
                 <div className="w-16" />
               )}
-              <h2 className="text-sm font-bold text-gray-900 uppercase tracking-widest">
+              <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">
                 {viewingTeam ? "Squad Details" : "All Franchises"}
               </h2>
               <button
                 onClick={() => setShowTeamsModal(false)}
-                className="w-7 h-7 rounded-full bg-black/[0.06] flex items-center justify-center text-gray-500 hover:text-gray-800 transition text-sm font-bold"
+                className="w-7 h-7 rounded-full bg-black/[0.05] flex items-center justify-center text-gray-600 hover:text-gray-900 transition text-sm font-bold"
               >
                 ✕
               </button>
@@ -3806,7 +3896,7 @@ export default function Home() {
                       <div
                         key={i}
                         onClick={() => setViewingTeam(team)}
-                        className="flex items-center justify-between gap-4 bg-black/[0.03] hover:bg-black/[0.06] px-4 py-3 rounded-2xl border border-black/[0.05] transition cursor-pointer"
+                        className="flex items-center justify-between gap-4 bg-white hover:bg-gray-50 px-4 py-3 rounded-2xl border border-black/[0.06] transition cursor-pointer shadow-xs"
                       >
                         <div className="flex items-center gap-3">
                           <img
@@ -3816,17 +3906,17 @@ export default function Home() {
                           />
                           <div>
                             <span
-                              className={`text-[12px] font-semibold block ${team.isUser ? "text-amber-600" : "text-gray-800"
+                              className={`text-[12px] font-extrabold block uppercase ${team.isUser ? "text-amber-700" : "text-gray-900"
                                 }`}
                             >
                               {team.name}
                             </span>
-                            <span className="text-[10px] text-gray-400 font-medium">
+                            <span className="text-[10px] text-gray-500 font-sans">
                               {team.squad.length}/15 players
                             </span>
                           </div>
                         </div>
-                        <span className="text-emerald-600 font-bold text-[12px] tabular-nums">
+                        <span className="text-emerald-700 font-score text-xl tabular-nums leading-none">
                           ₹{team.purse} Cr
                         </span>
                       </div>
@@ -3834,16 +3924,16 @@ export default function Home() {
                 </div>
               ) : (
                 <div>
-                  <div className="flex flex-col items-center py-5 mb-4 bg-black/[0.03] rounded-2xl border border-black/[0.05]">
+                  <div className="flex flex-col items-center py-5 mb-4 bg-white rounded-2xl border border-black/[0.06] shadow-xs">
                     <img
                       src={teamLogos[viewingTeam.name]}
                       className="w-10 h-10 object-contain mb-2"
                       alt=""
                     />
-                    <h3 className="text-[15px] font-bold text-gray-900">
+                    <h3 className="text-[15px] font-extrabold text-gray-900 uppercase">
                       {viewingTeam.name}
                     </h3>
-                    <p className="text-emerald-600 font-bold text-sm">
+                    <p className="text-emerald-700 font-score text-xl leading-none mt-1">
                       ₹{viewingTeam.purse} Cr remaining ({viewingTeam.squad.length}/15)
                     </p>
                   </div>
@@ -3852,23 +3942,23 @@ export default function Home() {
                       viewingTeam.squad.map((p: any, idx: number) => (
                         <div
                           key={idx}
-                          className="flex justify-between items-center bg-black/[0.03] px-4 py-2.5 rounded-xl border border-black/[0.05]"
+                          className="flex justify-between items-center bg-white px-4 py-2.5 rounded-xl border border-black/[0.06] shadow-xs"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="text-[12px] text-gray-800 font-medium">
+                            <span className="text-[12px] text-gray-900 font-semibold font-sans">
                               {p.name}
                             </span>
-                            <span className="text-[9px] text-gray-400 uppercase">
+                            <span className="text-[9px] text-gray-500 uppercase font-bold">
                               {p.role}
                             </span>
                           </div>
-                          <span className="text-emerald-600 font-bold text-[11px] tabular-nums">
+                          <span className="text-emerald-700 font-score text-lg tabular-nums leading-none">
                             ₹{p.price} Cr
                           </span>
                         </div>
                       ))
                     ) : (
-                      <p className="text-center text-gray-400 py-8 text-xs italic">
+                      <p className="text-center text-gray-400 py-8 text-xs italic font-sans">
                         No players bought yet.
                       </p>
                     )}
@@ -3883,22 +3973,22 @@ export default function Home() {
       {/* Blueprint / Requirements Modal */}
       {showReq && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/20 backdrop-blur-md px-4 pb-4 sm:pb-0"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-md px-4 pb-4 sm:pb-0 font-sans"
           style={fontStyle}
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowReq(false);
           }}
         >
           <div
-            className={`${glass} w-full max-w-sm rounded-[28px] overflow-hidden`}
+            className={`${glass} w-full max-w-sm rounded-[28px] overflow-hidden border border-white/80 shadow-2xl`}
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.06]">
-              <h2 className="text-sm font-bold text-gray-900 uppercase tracking-widest">
+              <h2 className="text-sm font-extrabold text-gray-900 uppercase tracking-wider">
                 Squad Blueprint (Min 15)
               </h2>
               <button
                 onClick={() => setShowReq(false)}
-                className="w-7 h-7 rounded-full bg-black/[0.06] flex items-center justify-center text-gray-500 hover:text-gray-800 transition text-sm font-bold"
+                className="w-7 h-7 rounded-full bg-black/[0.05] flex items-center justify-center text-gray-600 hover:text-gray-900 transition text-sm font-bold"
               >
                 ✕
               </button>
@@ -3923,21 +4013,21 @@ export default function Home() {
                   <div
                     key={idx}
                     className={`flex justify-between items-center px-4 py-3 rounded-2xl border transition-all ${met
-                      ? "bg-emerald-50 border-emerald-200"
-                      : "bg-black/[0.03] border-black/[0.06]"
+                      ? "bg-emerald-50 border-emerald-300 shadow-xs"
+                      : "bg-white border-black/[0.06] shadow-xs"
                       }`}
                   >
-                    <span className="text-[12px] font-medium text-gray-700">
+                    <span className="text-[12px] font-bold text-gray-900 uppercase tracking-wider">
                       {item.label}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`text-[20px] font-black tabular-nums ${met ? "text-emerald-600" : "text-amber-500"
+                        className={`text-[24px] font-score tabular-nums leading-none ${met ? "text-emerald-700" : "text-amber-600"
                           }`}
                       >
                         {item.count}
                       </span>
-                      <span className="text-[11px] text-gray-300 font-bold">
+                      <span className="text-[13px] text-gray-400 font-score">
                         / {item.target}
                       </span>
                     </div>

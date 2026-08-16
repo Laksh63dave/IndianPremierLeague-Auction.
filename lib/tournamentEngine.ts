@@ -4,7 +4,7 @@ import { MatchPlayer, InningsState } from "./matchEngine";
 import { OFFICIAL_2026_SQUADS } from "./official2026Squads";
 
 // Historical all-time tournament record ceilings
-export const TOURNAMENT_RECORD_MAX_RUNS = 973; // Absolute ceiling (Virat Kohli 2016 record)
+export const TOURNAMENT_RECORD_MAX_RUNS = 1000; // Realistic ceiling (1000 Runs cap)
 export const TOURNAMENT_RECORD_MAX_WICKETS = 35; // Absolute ceiling (Purple Cap record)
 
 export interface TeamStanding {
@@ -74,48 +74,62 @@ export const defaultVenues: Record<string, string> = {
   "Lucknow Super Giants": "Ekana Cricket Stadium, Lucknow",
 };
 
-// Generate an authentic 14-match round-robin season schedule for the user franchise
+// Generate an authentic randomized 14-match round-robin season schedule for the user franchise
 export function generateTournamentFixtures(
   userTeam: string,
   allTeams: string[]
 ): TournamentFixture[] {
   const otherTeams = allTeams.filter((t) => t !== userTeam);
-  const fixtures: TournamentFixture[] = [];
-  let matchNum = 1;
 
-  // 1. Play all other 9 teams (Home/Away alternating)
-  otherTeams.forEach((opp, idx) => {
-    const isHome = idx % 2 === 0;
-    const home = isHome ? userTeam : opp;
-    const away = isHome ? opp : userTeam;
-    fixtures.push({
-      id: `fix_${matchNum}`,
-      matchNumber: matchNum,
-      homeTeam: home,
-      awayTeam: away,
-      venue: defaultVenues[home] || "Wankhede Stadium, Mumbai",
-      isPlayed: false,
-      stage: "league",
-    });
-    matchNum++;
+  // 1. Shuffle opponents for Phase 1 (First encounter against all 9 other franchises)
+  const shuffledOpponents = [...otherTeams];
+  for (let i = shuffledOpponents.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledOpponents[i], shuffledOpponents[j]] = [shuffledOpponents[j], shuffledOpponents[i]];
+  }
+
+  // 2. Assign Home vs Away for Phase 1 (Randomized alternating pattern)
+  const startsHome = Math.random() < 0.5;
+  const phase1Fixtures: { opponent: string; isHome: boolean }[] = [];
+
+  shuffledOpponents.forEach((opp, idx) => {
+    const isHome = startsHome ? idx % 2 === 0 : idx % 2 === 1;
+    phase1Fixtures.push({ opponent: opp, isHome });
   });
 
-  // 2. Play 5 rival teams a second time to complete a 14-match season
-  const rivals = otherTeams.slice(0, 5);
-  rivals.forEach((opp, idx) => {
-    const isHome = idx % 2 !== 0; // reverse of first encounter
-    const home = isHome ? userTeam : opp;
-    const away = isHome ? opp : userTeam;
-    fixtures.push({
-      id: `fix_${matchNum}`,
+  // 3. Randomly select 5 unique rivals for Phase 2 rematches (Matches 10 to 14)
+  const shuffledForRivals = [...otherTeams];
+  for (let i = shuffledForRivals.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledForRivals[i], shuffledForRivals[j]] = [shuffledForRivals[j], shuffledForRivals[i]];
+  }
+  const rivals = shuffledForRivals.slice(0, 5);
+
+  // For each rival in Phase 2, strictly reverse the venue from their first encounter
+  const phase2Fixtures: { opponent: string; isHome: boolean }[] = rivals.map((opp) => {
+    const firstMeeting = phase1Fixtures.find((f) => f.opponent === opp);
+    const wasHome = firstMeeting ? firstMeeting.isHome : false;
+    return {
+      opponent: opp,
+      isHome: !wasHome, // Reverse venue for authentic home & away balance
+    };
+  });
+
+  // Combine into a fresh 14-match season schedule
+  const allMatches = [...phase1Fixtures, ...phase2Fixtures];
+  const fixtures: TournamentFixture[] = allMatches.map((m, idx) => {
+    const matchNum = idx + 1;
+    const home = m.isHome ? userTeam : m.opponent;
+    const away = m.isHome ? m.opponent : userTeam;
+    return {
+      id: `fix_${matchNum}_${Math.random().toString(36).substring(2, 7)}`,
       matchNumber: matchNum,
       homeTeam: home,
       awayTeam: away,
       venue: defaultVenues[home] || "Wankhede Stadium, Mumbai",
       isPlayed: false,
       stage: "league",
-    });
-    matchNum++;
+    };
   });
 
   return fixtures;
@@ -300,34 +314,72 @@ export function simulateDetailedMatchStats(
     const bowlers = bowlSquad.filter((p) => p.role === "Bowler" || p.role === "All-rounder").slice(0, 5);
     const actualBowlers = bowlers.length >= 5 ? bowlers : bowlSquad.slice(6, 11);
 
-    // Batters: top 7
-    const batters = batSquad.slice(0, 7);
+    // Batters: realistic innings progression with diverse distributions
     let remainingBalls = 120;
 
-    batters.forEach((bat, idx) => {
+    batSquad.forEach((bat, idx) => {
+      if (remainingBalls <= 0 || totalWickets >= 10) return;
+
       const isTopOrder = idx < 3;
-      const isFinisher = idx >= 4;
+      const isMiddleOrder = idx >= 3 && idx < 6;
+      const isLowerOrder = idx >= 6 && idx < 8;
+      const isTail = idx >= 8;
+
+      // Probability of getting to bat in this match
+      let batChance = 1.0;
+      if (isMiddleOrder) batChance = 0.85;
+      else if (isLowerOrder) batChance = 0.55;
+      else if (isTail) batChance = 0.25;
+
+      if (idx > 2 && Math.random() > batChance) return;
 
       const baseRating = bat.rating || 85;
-      const ratingBonus = (baseRating - 80) * 1.5;
+      const outcomeRoll = Math.random() + (baseRating - 85) * 0.015;
 
-      // Realistic balls faced
-      const maxBalls = isTopOrder ? 55 : isFinisher ? 25 : 35;
-      const balls = Math.min(
-        remainingBalls,
-        Math.max(4, Math.floor((isTopOrder ? 20 : 10) + Math.random() * (maxBalls - 10)))
-      );
+      let balls = 0;
+      let runs = 0;
+
+      if (isTail) {
+        balls = Math.min(remainingBalls, Math.floor(2 + Math.random() * 6));
+        runs = Math.floor(balls * (0.6 + Math.random() * 0.7));
+      } else if (outcomeRoll < 0.14) {
+        // Early dismissal / Duck (0-5 runs)
+        balls = Math.min(remainingBalls, Math.floor(1 + Math.random() * 5));
+        runs = Math.floor(Math.random() * 5);
+      } else if (outcomeRoll < 0.45) {
+        // Low/modest exit (6-18 runs)
+        const maxB = isTopOrder ? 16 : 12;
+        balls = Math.min(remainingBalls, Math.floor(5 + Math.random() * (maxB - 5)));
+        const sr = 0.95 + Math.random() * 0.5;
+        runs = Math.floor(balls * sr);
+      } else if (outcomeRoll < 0.80) {
+        // Solid contribution (20-42 runs)
+        const maxB = isTopOrder ? 28 : isMiddleOrder ? 22 : 15;
+        balls = Math.min(remainingBalls, Math.floor(14 + Math.random() * (maxB - 14)));
+        const sr = 1.25 + Math.random() * 0.4;
+        runs = Math.floor(balls * sr);
+      } else if (outcomeRoll < 0.96) {
+        // Half-Century (46-68 runs)
+        const maxB = isTopOrder ? 42 : isMiddleOrder ? 32 : 20;
+        balls = Math.min(remainingBalls, Math.floor(24 + Math.random() * (maxB - 24)));
+        const sr = 1.4 + Math.random() * 0.45;
+        runs = Math.floor(balls * sr);
+      } else {
+        // Masterclass / Century (70-108 runs)
+        const maxB = isTopOrder ? 52 : 38;
+        balls = Math.min(remainingBalls, Math.floor(34 + Math.random() * (maxB - 34)));
+        const sr = 1.55 + Math.random() * 0.55;
+        runs = Math.floor(balls * sr);
+      }
+
+      balls = Math.min(remainingBalls, Math.max(1, balls));
       remainingBalls = Math.max(0, remainingBalls - balls);
 
-      // Strike rate factor
-      const srMultiplier = (1.2 + Math.random() * 0.7 + (ratingBonus / 100));
-      const runs = Math.max(0, Math.floor(balls * srMultiplier));
-
-      const sixes = Math.floor(runs / (14 + Math.random() * 8));
-      const fours = Math.floor((runs - sixes * 6) / (4.5 + Math.random() * 2));
+      const sixes = runs >= 12 ? Math.floor(runs / (16 + Math.random() * 12)) : 0;
+      const fours = runs >= 4 ? Math.floor((runs - sixes * 6) / (4.2 + Math.random() * 2.4)) : 0;
 
       totalRuns += runs;
-      if (Math.random() < 0.85 && totalWickets < 10) {
+      if (Math.random() < 0.78 && totalWickets < 10) {
         totalWickets += 1;
       }
 
@@ -429,7 +481,7 @@ export function simulateDetailedMatchStats(
       const st = updated[player.name];
       if (st && (balls > 0 || runs > 0)) {
         st.innings += 1;
-        // Hard ceiling: max 973 runs (Virat Kohli record)
+        // Hard ceiling: max 1000 runs
         st.runs = Math.min(TOURNAMENT_RECORD_MAX_RUNS, st.runs + runs);
         st.balls += balls;
         st.fours += fours;
@@ -461,10 +513,10 @@ export function simulateDetailedMatchStats(
 
   const homeWon = inn1.totalRuns >= inn2.totalRuns;
   const winner = homeWon ? homeTeam : awayTeam;
-
+  const margin = Math.abs(inn1.totalRuns - inn2.totalRuns);
   const resultSummary = homeWon
-    ? `${homeTeam} ${inn1.totalRuns}/${inn1.totalWickets} (20.0 ov) beat ${awayTeam} ${inn2.totalRuns}/${inn2.totalWickets} (20.0 ov) by ${inn1.totalRuns - inn2.totalRuns} runs`
-    : `${awayTeam} ${inn2.totalRuns}/${inn2.totalWickets} (20.0 ov) beat ${homeTeam} ${inn1.totalRuns}/${inn1.totalWickets} (20.0 ov) by ${10 - inn2.totalWickets} wickets`;
+    ? `${homeTeam} won by ${margin} runs`
+    : `${awayTeam} won by ${Math.max(1, 10 - inn2.totalWickets)} wickets`;
 
   // Find best performer for POTM
   const winningBatters = homeWon ? inn1.batPerformances : inn2.batPerformances;

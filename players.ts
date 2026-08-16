@@ -77,12 +77,14 @@ const players = [
   { name: "Rahmanullah Gurbaz", role: "Wicketkeeper", base: 1.5, rating: 88, overseas: true, style: "RHB Opener", country: "AFGHANISTAN" },
   { name: "Jonny Bairstow", role: "Wicketkeeper", base: 1, rating: 87, overseas: true, style: "RHB Opener", country: "ENGLAND" },
   { name: "KS Bharat", role: "Wicketkeeper", base: 0.75, rating: 76, overseas: false, style: "RHB Top Order", country: "INDIA" },
+  { name: "Kartik Sharma", role: "Wicketkeeper", base: 0.3, rating: 89, overseas: false, style: "RHB Hard Hitter (WK)", country: "INDIA" },
 
   
   // ALL-ROUNDERS
   { name: "Shane Watson", role: "All-rounder", base: 2, rating: 96, overseas: true, style: "RH Fast-Medium (Legend)", country: "AUSTRALIA" },
   { name: "Hardik Pandya", role: "All-rounder", base: 2, rating: 92, overseas: false, style: "RH Fast-Medium", country: "INDIA" },
   { name: "Ravindra Jadeja", role: "All-rounder", base: 2, rating: 96, overseas: false, style: "LH Spin", country: "INDIA" },
+  { name: "Prashant Veer", role: "All-rounder", base: 0.3, rating: 90, overseas: false, style: "LH Spin / Hard Bat", country: "INDIA" },
   { name: "Glenn Maxwell", role: "All-rounder", base: 2, rating: 89, overseas: true, style: "RH Spin", country: "AUSTRALIA" },
   { name: "Ben Stokes", role: "All-rounder", base: 2, rating: 90, overseas: true, style: "RH Fast-Medium", country: "ENGLAND" },
   { name: "Mitchell Santner", role: "All-rounder", base: 2, rating: 91, overseas: true, style: "LH Spin", country: "NEW ZEALAND" },

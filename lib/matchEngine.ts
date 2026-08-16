@@ -1,4 +1,4 @@
-// T20 Match Simulation Engine with Impact Subs, Interactive Batsman & Bowler Selection
+// T20 Match Simulation Engine with Authentic IPL Impact Subs, Interactive Batsman & Bowler Selection
 
 export type BattingAggression = "defend" | "rotate" | "attack" | "sixes";
 export type BowlingTactic = "good_length" | "yorker" | "bouncer" | "slower_ball";
@@ -11,6 +11,8 @@ export interface MatchPlayer {
   overseas?: boolean;
   country?: string;
   price?: number | string;
+  isImpactSub?: boolean;
+  subbedOut?: boolean;
 }
 
 export interface BatterStats {
@@ -21,6 +23,8 @@ export interface BatterStats {
   sixes: number;
   isOut: boolean;
   dismissal?: string;
+  isImpactSub?: boolean;
+  subbedOut?: boolean;
 }
 
 export interface BowlerStats {
@@ -31,6 +35,8 @@ export interface BowlerStats {
   runsConceded: number;
   wickets: number;
   dots: number;
+  isImpactSub?: boolean;
+  subbedOut?: boolean;
 }
 
 export interface BallOutcome {
@@ -69,6 +75,24 @@ export interface InningsState {
   waitingForNextBowler?: boolean;
   impactSubUsed?: boolean;
   activeImpactPlayer?: MatchPlayer;
+  subbedOutPlayer?: MatchPlayer;
+  aiImpactSubUsed?: boolean;
+  aiActiveImpactPlayer?: MatchPlayer;
+}
+
+// Check Real IPL Overseas Rule for Impact Player
+export function canUseImpactPlayer(
+  startingXI: MatchPlayer[],
+  chosenSub: MatchPlayer
+): { allowed: boolean; reason?: string } {
+  const overseasCountInXI = startingXI.filter((p) => p.overseas).length;
+  if (overseasCountInXI >= 4 && chosenSub.overseas) {
+    return {
+      allowed: false,
+      reason: "BCCI IPL Rule: Starting XI already has 4 Overseas players. The Impact Player must be an Indian player.",
+    };
+  }
+  return { allowed: true };
 }
 
 export function initializeInnings(
@@ -85,20 +109,21 @@ export function initializeInnings(
     fours: 0,
     sixes: 0,
     isOut: false,
+    isImpactSub: p.isImpactSub || false,
+    subbedOut: p.subbedOut || false,
   }));
 
-  // STRICTLY filter genuine Bowlers and All-rounders (Never pick pure batsmen or wicketkeepers!)
+  // STRICTLY filter genuine Bowlers and All-rounders
   let candidateBowlers = bowlingXI.filter(
-    (p) => p.role === "Bowler" || p.role === "All-rounder"
+    (p) => (p.role === "Bowler" || p.role === "All-rounder") && !p.subbedOut
   );
 
-  // If fewer than 5 in the XI (rare edge case), pull non-wicketkeeper options
   if (candidateBowlers.length < 5) {
-    const nonKeepers = bowlingXI.filter((p) => p.role !== "Wicketkeeper");
+    const nonKeepers = bowlingXI.filter((p) => p.role !== "Wicketkeeper" && !p.subbedOut);
     candidateBowlers = nonKeepers.length >= 5 ? nonKeepers : bowlingXI;
   }
 
-  // Sort bowlers so that genuine opening fast bowlers & specialist bowlers open the bowling
+  // Sort bowlers so opening fast bowlers & specialists take the new ball
   const openingSpecialists = candidateBowlers.filter(
     (p) =>
       p.role === "Bowler" &&
@@ -107,7 +132,6 @@ export function initializeInnings(
         p.style?.toLowerCase().includes("swing") ||
         p.style?.toLowerCase().includes("pace") ||
         p.style?.toLowerCase().includes("yorker") ||
-        p.style?.toLowerCase().includes("purple") ||
         p.style?.toLowerCase().includes("express") ||
         p.style?.toLowerCase().includes("bounce"))
   );
@@ -122,6 +146,8 @@ export function initializeInnings(
     runsConceded: 0,
     wickets: 0,
     dots: 0,
+    isImpactSub: p.isImpactSub || false,
+    subbedOut: false,
   }));
 
   return {
@@ -141,6 +167,8 @@ export function initializeInnings(
     currentOverBalls: [],
     waitingForNextBatter: false,
     waitingForNextBowler: false,
+    impactSubUsed: false,
+    aiImpactSubUsed: false,
     recentCommentary: [
       `${battingTeam} walk out to bat! Openers ${batters[0]?.player.name} & ${batters[1]?.player.name} take their crease.`,
     ],
@@ -164,8 +192,8 @@ export function simulateBall(
         commentary: innings.waitingForNextBatter
           ? "Waiting for captain to select next batsman."
           : innings.waitingForNextBowler
-          ? "Waiting for captain to select next bowler."
-          : "Innings already concluded.",
+            ? "Waiting for captain to select next bowler."
+            : "Innings already concluded.",
         strikerRuns: 0,
         strikerBalls: 0,
         bowlerWickets: 0,
@@ -184,7 +212,7 @@ export function simulateBall(
   const batterRating = striker?.player.rating || 80;
   const bowlerRating = bowler?.player.rating || 80;
 
-  // Probability base
+  // Base Probability
   let dotProb = 0.36;
   let singleProb = 0.34;
   let twoProb = 0.08;
@@ -218,17 +246,17 @@ export function simulateBall(
     dotProb += 0.12;
     fourProb -= 0.05;
     sixProb -= 0.04;
-    wicketProb += 0.06; // high bowled/lbw
+    wicketProb += 0.06;
   } else if (bowlingTactic === "bouncer") {
     dotProb += 0.06;
     twoProb += 0.04;
     fourProb += 0.02;
-    wicketProb += 0.05; // catches in the deep / top edge
+    wicketProb += 0.05;
   } else if (bowlingTactic === "slower_ball") {
     dotProb += 0.1;
     sixProb -= 0.06;
     fourProb -= 0.04;
-    wicketProb += 0.06; // miscue/caught & bowled
+    wicketProb += 0.06;
   } else if (bowlingTactic === "good_length") {
     dotProb += 0.08;
     singleProb += 0.04;
@@ -256,11 +284,11 @@ export function simulateBall(
   let wicketType: "bowled" | "caught" | "lbw" | "run-out" | "stumped" = "caught";
   let displayChar = "0";
 
-  let cumWicket = Math.max(0.02, wicketProb);
-  let cumSix = cumWicket + Math.max(0.02, sixProb);
-  let cumFour = cumSix + Math.max(0.05, fourProb);
-  let cumTwo = cumFour + Math.max(0.04, twoProb);
-  let cumSingle = cumTwo + Math.max(0.15, singleProb);
+  const cumWicket = Math.max(0.02, wicketProb);
+  const cumSix = cumWicket + Math.max(0.02, sixProb);
+  const cumFour = cumSix + Math.max(0.05, fourProb);
+  const cumTwo = cumFour + Math.max(0.04, twoProb);
+  const cumSingle = cumTwo + Math.max(0.15, singleProb);
 
   let commentaryText = "";
 
@@ -325,24 +353,24 @@ export function simulateBall(
     const dotComments =
       bowlingTactic === "yorker"
         ? [
-            `Targeted toe-crushing yorker! Dug out back to ${bowler.player.name}. No run.`,
-            `Deadly yorker right in the blockhole! Defended just in time.`,
-          ]
+          `Targeted toe-crushing yorker! Dug out back to ${bowler.player.name}. No run.`,
+          `Deadly yorker right in the blockhole! Defended just in time.`,
+        ]
         : bowlingTactic === "bouncer"
-        ? [
+          ? [
             `Fiery bouncer whizzing past the helmet grill! ${striker.player.name} ducks under it.`,
             `Short and sharp bumper! Batsman swayed out of the way.`,
           ]
-        : bowlingTactic === "slower_ball"
-        ? [
-            `Clever slower ball cutter! Batsman completely beaten for pace outside off.`,
-            `Deceptive knuckle ball dips on the batsman, defended softly.`,
-          ]
-        : [
-            `Dot ball. Good tight line and length by ${bowler.player.name}.`,
-            `No run. Defended solidly back down the pitch.`,
-            `Beaten outside off! Sharp bounce past the edge.`,
-          ];
+          : bowlingTactic === "slower_ball"
+            ? [
+              `Clever slower ball cutter! Batsman completely beaten for pace outside off.`,
+              `Deceptive knuckle ball dips on the batsman, defended softly.`,
+            ]
+            : [
+              `Dot ball. Good tight line and length by ${bowler.player.name}.`,
+              `No run. Defended solidly back down the pitch.`,
+              `Beaten outside off! Sharp bounce past the edge.`,
+            ];
     commentaryText = dotComments[Math.floor(Math.random() * dotComments.length)];
   }
 
@@ -368,8 +396,8 @@ export function simulateBall(
   if (runs === 0 && !isWicket) curBowler.dots += 1;
   nextBowlers[innings.currentBowlerIndex] = curBowler;
 
-  let nextScore = innings.score + runs;
-  let nextWickets = innings.wickets + (isWicket ? 1 : 0);
+  const nextScore = innings.score + runs;
+  const nextWickets = innings.wickets + (isWicket ? 1 : 0);
   let nextBalls = innings.balls + 1;
   let nextOvers = innings.overs;
   let nextStrikerIdx = innings.strikerIndex;
@@ -385,7 +413,7 @@ export function simulateBall(
         requiresNextBatterSelection = true;
       } else {
         const nextBatIndex = nextBatters.findIndex(
-          (b, idx) => !b.isOut && idx !== nextStrikerIdx && idx !== nextNonStrikerIdx && b.balls === 0
+          (b, idx) => !b.isOut && !b.subbedOut && idx !== nextStrikerIdx && idx !== nextNonStrikerIdx && b.balls === 0 && b.runs === 0
         );
         if (nextBatIndex !== -1) {
           nextStrikerIdx = nextBatIndex;
@@ -420,21 +448,23 @@ export function simulateBall(
     curBowler.ballsInCurrentOver = 0;
     lastBowlerIdx = innings.currentBowlerIndex;
 
-    const temp = nextStrikerIdx;
-    nextStrikerIdx = nextNonStrikerIdx;
-    nextNonStrikerIdx = temp;
+    // Only swap strike between active non-dismissed partners if NO wicket fell on this ball
+    if (!isWicket) {
+      const temp = nextStrikerIdx;
+      nextStrikerIdx = nextNonStrikerIdx;
+      nextNonStrikerIdx = temp;
+    }
 
     if (nextOvers >= 20) {
       isCompleted = true;
       commentaryText += ` 20 Overs Completed! End of the innings.`;
     } else if (isUserBowlingTeam) {
-      // Prompt user to select bowler for next over
       requiresNextBowlerSelection = true;
     } else {
-      // Auto pick eligible bowler for AI (max 4 overs, not the same as last over)
+      // Auto pick eligible bowler for AI (max 4 overs, not the same as last over, not subbed out)
       const eligibleIndices = nextBowlers
-        .map((b, idx) => ({ idx, overs: b.overs }))
-        .filter((b) => b.overs < 4 && b.idx !== lastBowlerIdx);
+        .map((b, idx) => ({ idx, overs: b.overs, subbedOut: b.subbedOut }))
+        .filter((b) => !b.subbedOut && b.overs < 4 && b.idx !== lastBowlerIdx);
 
       if (eligibleIndices.length > 0) {
         nextBowlerIdx = eligibleIndices[Math.floor(Math.random() * eligibleIndices.length)].idx;
@@ -460,7 +490,7 @@ export function simulateBall(
     currentOverBalls: nextBalls === 0 ? [] : nextOverBalls,
     waitingForNextBatter: requiresNextBatterSelection,
     waitingForNextBowler: requiresNextBowlerSelection,
-    recentCommentary: [commentaryText, ...innings.recentCommentary].slice(0, 6),
+    recentCommentary: [commentaryText, ...innings.recentCommentary].slice(0, 8),
   };
 
   const outcome: BallOutcome = {
@@ -488,11 +518,24 @@ export function selectNextBatter(
   const chosenBatter = innings.batters[chosenBatterIndex];
   const commentary = `${chosenBatter?.player.name} walks out to the crease as the new batsman!`;
 
+  let newStrikerIdx = innings.strikerIndex;
+  let newNonStrikerIdx = innings.nonStrikerIndex;
+
+  // Replace whichever slot has the dismissed/out batter
+  if (innings.batters[innings.strikerIndex]?.isOut) {
+    newStrikerIdx = chosenBatterIndex;
+  } else if (innings.batters[innings.nonStrikerIndex]?.isOut) {
+    newNonStrikerIdx = chosenBatterIndex;
+  } else {
+    newStrikerIdx = chosenBatterIndex;
+  }
+
   return {
     ...innings,
-    strikerIndex: chosenBatterIndex,
+    strikerIndex: newStrikerIdx,
+    nonStrikerIndex: newNonStrikerIdx,
     waitingForNextBatter: false,
-    recentCommentary: [commentary, ...innings.recentCommentary].slice(0, 6),
+    recentCommentary: [commentary, ...innings.recentCommentary].slice(0, 8),
   };
 }
 
@@ -508,59 +551,189 @@ export function selectNextBowler(
     ...innings,
     currentBowlerIndex: chosenBowlerIndex,
     waitingForNextBowler: false,
-    recentCommentary: [commentary, ...innings.recentCommentary].slice(0, 6),
+    recentCommentary: [commentary, ...innings.recentCommentary].slice(0, 8),
   };
 }
 
-// Replace an on-field player with an Impact Player sub
+// Real IPL Impact Player Substitution Logic
 export function replaceWithImpactSub(
   innings: InningsState,
-  outgoingIndex: number,
+  outgoingPlayerName: string,
   impactPlayer: MatchPlayer,
-  isBattingSub: boolean
+  isBattingSide: boolean
 ): InningsState {
-  const commentary = `Impact Player Activated: ${impactPlayer.name} replaces ${
-    isBattingSub
-      ? innings.batters[outgoingIndex]?.player.name
-      : innings.bowlers[outgoingIndex]?.player.name
-  }!`;
+  const commentary = `⚡ BCCI IMPACT PLAYER ACTIVATED: ${impactPlayer.name} replaces ${outgoingPlayerName}!`;
+  const taggedImpactPlayer: MatchPlayer = {
+    ...impactPlayer,
+    isImpactSub: true,
+  };
 
-  if (isBattingSub) {
+  if (isBattingSide) {
     const nextBatters = [...innings.batters];
-    nextBatters[outgoingIndex] = {
-      player: impactPlayer,
+    let outgoingPlayerObj: MatchPlayer | undefined;
+
+    // Find outgoing player and mark subbed out (preserve their runs and balls on the card!)
+    const outgoingIdx = nextBatters.findIndex(
+      (b) => b.player.name.toLowerCase() === outgoingPlayerName.toLowerCase()
+    );
+
+    if (outgoingIdx !== -1) {
+      outgoingPlayerObj = nextBatters[outgoingIdx].player;
+      nextBatters[outgoingIdx] = {
+        ...nextBatters[outgoingIdx],
+        subbedOut: true,
+      };
+    }
+
+    // Append the impact player into batters array with a clean slate
+    const newBatterEntry: BatterStats = {
+      player: taggedImpactPlayer,
       runs: 0,
       balls: 0,
       fours: 0,
       sixes: 0,
       isOut: false,
+      isImpactSub: true,
     };
+    nextBatters.push(newBatterEntry);
+    const newBatterIndex = nextBatters.length - 1;
+
+    let nextStrikerIdx = innings.strikerIndex;
+    let nextNonStrikerIdx = innings.nonStrikerIndex;
+
+    // If outgoing player was currently at the crease, substitute directly
+    if (outgoingIdx === innings.strikerIndex) {
+      nextStrikerIdx = newBatterIndex;
+    } else if (outgoingIdx === innings.nonStrikerIndex) {
+      nextNonStrikerIdx = newBatterIndex;
+    }
+
     return {
       ...innings,
       batters: nextBatters,
+      strikerIndex: nextStrikerIdx,
+      nonStrikerIndex: nextNonStrikerIdx,
       impactSubUsed: true,
-      activeImpactPlayer: impactPlayer,
-      recentCommentary: [commentary, ...innings.recentCommentary].slice(0, 6),
+      activeImpactPlayer: taggedImpactPlayer,
+      subbedOutPlayer: outgoingPlayerObj,
+      recentCommentary: [commentary, ...innings.recentCommentary].slice(0, 8),
     };
   } else {
+    // Bowling side substitution: add fresh bowler with 4 overs quota
     const nextBowlers = [...innings.bowlers];
-    nextBowlers[outgoingIndex] = {
-      player: impactPlayer,
+    let outgoingPlayerObj: MatchPlayer | undefined;
+
+    const outgoingIdx = nextBowlers.findIndex(
+      (b) => b.player.name.toLowerCase() === outgoingPlayerName.toLowerCase()
+    );
+
+    if (outgoingIdx !== -1) {
+      outgoingPlayerObj = nextBowlers[outgoingIdx].player;
+      nextBowlers[outgoingIdx] = {
+        ...nextBowlers[outgoingIdx],
+        subbedOut: true,
+      };
+    }
+
+    const newBowlerEntry: BowlerStats = {
+      player: taggedImpactPlayer,
       overs: 0,
       ballsInCurrentOver: 0,
       maidens: 0,
       runsConceded: 0,
       wickets: 0,
       dots: 0,
+      isImpactSub: true,
     };
+    nextBowlers.push(newBowlerEntry);
+    const newBowlerIndex = nextBowlers.length - 1;
+
+    let nextBowlerIdx = innings.currentBowlerIndex;
+    if (outgoingIdx === innings.currentBowlerIndex) {
+      nextBowlerIdx = newBowlerIndex;
+    }
+
     return {
       ...innings,
       bowlers: nextBowlers,
+      currentBowlerIndex: nextBowlerIdx,
       impactSubUsed: true,
-      activeImpactPlayer: impactPlayer,
-      recentCommentary: [commentary, ...innings.recentCommentary].slice(0, 6),
+      activeImpactPlayer: taggedImpactPlayer,
+      subbedOutPlayer: outgoingPlayerObj,
+      recentCommentary: [commentary, ...innings.recentCommentary].slice(0, 8),
     };
   }
+}
+
+// AI Team Tactical Impact Player Engine
+export function aiConsiderImpactSub(
+  innings: InningsState,
+  aiNominatedSubs: MatchPlayer[],
+  aiStartingXI: MatchPlayer[],
+  isAIBatting: boolean
+): { updatedInnings: InningsState; subActivated: boolean; subPlayer?: MatchPlayer; outgoingPlayer?: MatchPlayer } {
+  if (innings.aiImpactSubUsed || !aiNominatedSubs || aiNominatedSubs.length === 0) {
+    return { updatedInnings: innings, subActivated: false };
+  }
+
+  // Filter subs allowed by BCCI 4-overseas rule
+  const eligibleSubs = aiNominatedSubs.filter(
+    (sub) => canUseImpactPlayer(aiStartingXI, sub).allowed
+  );
+  if (eligibleSubs.length === 0) {
+    return { updatedInnings: innings, subActivated: false };
+  }
+
+  // Conditions for AI to activate sub:
+  // 1. If AI is bowling and over >= 7: bring in an extra strike bowler
+  // 2. If AI is batting and wickets >= 3: bring in a power batsman/finisher
+  let shouldSub = false;
+  let targetSub: MatchPlayer | undefined;
+  let outgoingName = "";
+
+  if (!isAIBatting && innings.overs >= 7 && Math.random() < 0.6) {
+    // Pick best bowler from eligible subs
+    const bowlerSubs = eligibleSubs.filter((p) => p.role === "Bowler" || p.role === "All-rounder");
+    if (bowlerSubs.length > 0) {
+      targetSub = [...bowlerSubs].sort((a, b) => b.rating - a.rating)[0];
+      // Pick a batsman or bowler who has completed 4 overs to replace
+      const replaceable = innings.bowlers.find((b) => b.overs >= 4 || b.player.role === "Batsman");
+      outgoingName = replaceable?.player.name || innings.bowlers[innings.bowlers.length - 1]?.player.name;
+      shouldSub = true;
+    }
+  } else if (isAIBatting && innings.wickets >= 3 && Math.random() < 0.65) {
+    // Pick best batsman from eligible subs
+    const batterSubs = eligibleSubs.filter((p) => p.role === "Batsman" || p.role === "All-rounder" || p.role === "Wicketkeeper");
+    if (batterSubs.length > 0) {
+      targetSub = [...batterSubs].sort((a, b) => b.rating - a.rating)[0];
+      // Find a bowler who is already dismissed or at bottom of lineup
+      const outBatters = innings.batters.filter((b) => b.isOut);
+      outgoingName = outBatters[0]?.player.name || innings.batters[innings.batters.length - 1]?.player.name;
+      shouldSub = true;
+    }
+  }
+
+  if (shouldSub && targetSub && outgoingName) {
+    const commentary = `⚡ TACTICAL MOVE: ${innings.bowlingTeam === targetSub.country ? innings.battingTeam : innings.bowlingTeam} activates Impact Sub ${targetSub.name} replacing ${outgoingName}!`;
+    const taggedSub = { ...targetSub, isImpactSub: true };
+
+    let updated = replaceWithImpactSub(innings, outgoingName, taggedSub, isAIBatting);
+    updated = {
+      ...updated,
+      aiImpactSubUsed: true,
+      aiActiveImpactPlayer: taggedSub,
+      recentCommentary: [commentary, ...updated.recentCommentary].slice(0, 8),
+    };
+
+    return {
+      updatedInnings: updated,
+      subActivated: true,
+      subPlayer: taggedSub,
+      outgoingPlayer: { name: outgoingName, role: "Player", rating: 80 },
+    };
+  }
+
+  return { updatedInnings: innings, subActivated: false };
 }
 
 export function simulateFullOver(
@@ -585,8 +758,69 @@ export function simulateEntireInnings(
 ): InningsState {
   let state = innings;
   while (!state.isCompleted) {
+    if (state.waitingForNextBatter) {
+      const nextAvailableIdx = state.batters.findIndex(
+        (b, i) => !b.isOut && i !== state.strikerIndex && i !== state.nonStrikerIndex
+      );
+      if (nextAvailableIdx !== -1) {
+        state = selectNextBatter(state, nextAvailableIdx);
+      } else {
+        state = { ...state, isCompleted: true };
+        break;
+      }
+    }
     const res = simulateBall(state, battingAggression, "good_length", false, false);
     state = res.nextInnings;
   }
   return state;
 }
+
+// Tactical 20-Over Planned Innings Simulation
+export function simulateInningsWithBowlingPlan(
+  innings: InningsState,
+  bowlingPlan: number[], // Array of 20 bowler indices
+  battingAggression: BattingAggression = "attack"
+): InningsState {
+  let state = innings;
+
+  while (!state.isCompleted) {
+    // 1. Handle auto batsman arrival if a wicket just fell
+    if (state.waitingForNextBatter) {
+      const nextAvailableIdx = state.batters.findIndex(
+        (b, i) => !b.isOut && i !== state.strikerIndex && i !== state.nonStrikerIndex
+      );
+      if (nextAvailableIdx !== -1) {
+        state = selectNextBatter(state, nextAvailableIdx);
+      } else {
+        state = { ...state, isCompleted: true };
+        break;
+      }
+    }
+
+    // 2. Assign the planned bowler for the current over
+    const currentOverIdx = state.overs;
+    if (
+      bowlingPlan &&
+      bowlingPlan[currentOverIdx] !== undefined &&
+      bowlingPlan[currentOverIdx] >= 0 &&
+      bowlingPlan[currentOverIdx] < state.bowlers.length
+    ) {
+      const plannedBowler = bowlingPlan[currentOverIdx];
+      // Only switch if this is the start of the over or waiting for next bowler
+      if (state.waitingForNextBowler || state.balls === 0) {
+        state = {
+          ...state,
+          currentBowlerIndex: plannedBowler,
+          waitingForNextBowler: false,
+        };
+      }
+    }
+
+    // 3. Simulate ball
+    const res = simulateBall(state, battingAggression, "good_length", false, false);
+    state = res.nextInnings;
+  }
+
+  return state;
+}
+

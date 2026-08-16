@@ -45,7 +45,7 @@ export default function AuthScreen({
     if (typeof err.message === "string" && err.message.trim()) return err.message;
     if (typeof err.error_description === "string") return err.error_description;
     if (typeof err.msg === "string") return err.msg;
-    
+
     const stringified = JSON.stringify(err);
     return stringified === "{}" ? "Something went wrong. Please try again." : stringified;
   };
@@ -252,8 +252,8 @@ export default function AuthScreen({
             {loading
               ? "Please wait…"
               : mode === "login"
-              ? "Sign in"
-              : "Create account"}
+                ? "Sign in"
+                : "Create account"}
           </button>
         </div>
 

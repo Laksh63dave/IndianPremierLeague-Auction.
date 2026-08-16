@@ -19,12 +19,22 @@ export interface CompletedTournamentHistory {
   completedAt: string;
 }
 
+// Generate a deterministic signature to identify identical tournament runs
+function getTournamentSignature(t: CompletedTournamentHistory): string {
+  return `${t.teamName}_${t.seasonYear}_${t.matchesPlayed}_${t.matchesWon}_${t.highestTeamScore}_${t.topRunScorer}`;
+}
+
 export function saveCompletedTournament(history: CompletedTournamentHistory) {
   if (typeof window === "undefined") return;
   try {
     const existing = getCompletedTournaments();
-    // Avoid duplicate records if saved multiple times in same session
-    const filtered = existing.filter((item) => item.id !== history.id);
+    const sig = getTournamentSignature(history);
+
+    // Remove any existing entry with the same ID or same tournament signature
+    const filtered = existing.filter(
+      (item) => item.id !== history.id && getTournamentSignature(item) !== sig
+    );
+
     const updated = [history, ...filtered].slice(0, 25);
     localStorage.setItem("ipl_tournament_history", JSON.stringify(updated));
   } catch (e) {
@@ -36,7 +46,32 @@ export function getCompletedTournaments(): CompletedTournamentHistory[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem("ipl_tournament_history");
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    
+    const list: CompletedTournamentHistory[] = JSON.parse(raw);
+    if (!Array.isArray(list)) return [];
+
+    // Deduplicate any duplicates previously stored in localStorage
+    const seenIds = new Set<string>();
+    const seenSignatures = new Set<string>();
+    const uniqueList: CompletedTournamentHistory[] = [];
+
+    for (const item of list) {
+      if (!item || !item.teamName) continue;
+      const sig = getTournamentSignature(item);
+      if (!seenIds.has(item.id) && !seenSignatures.has(sig)) {
+        seenIds.add(item.id);
+        seenSignatures.add(sig);
+        uniqueList.push(item);
+      }
+    }
+
+    // If duplicates were pruned, sync clean array back to localStorage
+    if (uniqueList.length !== list.length) {
+      localStorage.setItem("ipl_tournament_history", JSON.stringify(uniqueList));
+    }
+
+    return uniqueList;
   } catch (e) {
     console.error("Failed to read tournament history", e);
     return [];
@@ -48,19 +83,34 @@ export function buildTournamentHistoryRecord(
   fixtures: TournamentFixture[],
   standings: TeamStanding[],
   playerStats: Record<string, PlayerTournamentStats> = {},
-  playoffs?: PlayoffBracket
+  playoffs?: PlayoffBracket,
+  customTournamentId?: string
 ): CompletedTournamentHistory {
-  // calculate user matches played & won
+  // Calculate user matches played & won directly from standings
+  const userStanding = standings.find((s) => s.teamName === userTeam);
+  
   const userFixtures = fixtures.filter(
     (f) => f.homeTeam === userTeam || f.awayTeam === userTeam
   );
   const playedUserFixtures = userFixtures.filter((f) => f.isPlayed);
-  const matchesWon = playedUserFixtures.filter((f) => f.winner === userTeam).length;
-  const matchesPlayed = playedUserFixtures.length || 14;
-  const matchesLost = Math.max(0, matchesPlayed - matchesWon);
+
+  const matchesPlayed = userStanding && userStanding.played > 0
+    ? userStanding.played
+    : playedUserFixtures.length > 0
+      ? playedUserFixtures.length
+      : 14;
+
+  const matchesWon = userStanding && userStanding.played > 0
+    ? userStanding.won
+    : playedUserFixtures.filter((f) => f.winner === userTeam).length;
+
+  const matchesLost = userStanding && userStanding.played > 0
+    ? userStanding.lost
+    : Math.max(0, matchesPlayed - matchesWon);
+
   const winRate = matchesPlayed > 0 ? Math.round((matchesWon / matchesPlayed) * 100) : 0;
 
-  // determine highest team score
+  // Determine highest team score
   let maxTeamRuns = 0;
   let highestTeamScoreStr = "-";
   playedUserFixtures.forEach((f) => {
@@ -73,7 +123,7 @@ export function buildTournamentHistoryRecord(
     }
   });
 
-  // top run scorer and top wicket taker in playerStats
+  // Top run scorer and top wicket taker in playerStats
   const allStats = Object.values(playerStats);
   const userStats = allStats.filter((p) => p.teamName === userTeam);
   const statsPool = userStats.length > 0 ? userStats : allStats;
@@ -87,7 +137,7 @@ export function buildTournamentHistoryRecord(
   const topRunScorerStr = topScorer && topScorer.runs > 0 ? `${topScorer.playerName} (${topScorer.runs} runs)` : "N/A";
   const topWicketTakerStr = topWicket && topWicket.wickets > 0 ? `${topWicket.playerName} (${topWicket.wickets} wkts)` : "N/A";
 
-  // highest individual score
+  // Highest individual score
   let maxIndRuns = 0;
   let highestIndStr = "-";
   topBatters.forEach((p) => {
@@ -97,7 +147,7 @@ export function buildTournamentHistoryRecord(
     }
   });
 
-  // outcome determination
+  // Outcome determination
   let outcome: "champion" | "runner_up" | "playoffs" | "league_stage" = "league_stage";
   let outcomeBadge = "League Stage";
 
@@ -124,8 +174,13 @@ export function buildTournamentHistoryRecord(
     outcomeBadge = rank > 0 ? `Rank #${rank} in League` : "League Stage";
   }
 
+  // Derive stable deterministic ID from fixture ID if available
+  const stableId =
+    customTournamentId ||
+    (fixtures[0]?.id ? `tourn_${fixtures[0].id}` : `tourn_${userTeam.replace(/\s+/g, "_")}_2026`);
+
   return {
-    id: `tourn_${Date.now()}`,
+    id: stableId,
     teamName: userTeam,
     seasonYear: "2026",
     outcome,

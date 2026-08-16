@@ -1,28 +1,34 @@
-// Authentic Historical Peak Era Rosters (100% Unique - Zero Duplicates Across Any Team)
+// Authentic IPL Rosters: Official 2026 Season (25 Authentic Players Each) & Historical Peak Era Legends
 import { MatchPlayer } from "./matchEngine";
 
-export interface PeakEraInfo {
+export interface FranchiseEraInfo {
   year: string;
   eraTitle: string;
   badge: string;
   accentColor: string;
   slogan: string;
+  captain: string;
+  starPlayer: string;
 }
 
-export const PEAK_ERA_METADATA: Record<string, PeakEraInfo> = {
+export const PEAK_ERA_METADATA: Record<string, FranchiseEraInfo> = {
   "Royal Challengers Bangalore": {
     year: "2016",
     eraTitle: "RCB 2016: The Carnage Era",
     badge: "Kohli 973 & AB 360",
     accentColor: "#ff0000",
     slogan: "Virat Kohli's legendary 973-run season with AB de Villiers and Chris Gayle.",
+    captain: "Virat Kohli",
+    starPlayer: "Virat Kohli (973 Runs)",
   },
   "Mumbai Indians": {
     year: "2020",
     eraTitle: "MI 2020: The Invincibles",
-    badge: "Dominant Era",
+    badge: "Dominant Champions",
     accentColor: "#004BA0",
     slogan: "The gold standard of T20 cricket: Rohit, SKY, Pollard, Hardik, Bumrah & Boult.",
+    captain: "Rohit Sharma",
+    starPlayer: "Jasprit Bumrah (27 Wkts)",
   },
   "Chennai Super Kings": {
     year: "2018",
@@ -30,6 +36,8 @@ export const PEAK_ERA_METADATA: Record<string, PeakEraInfo> = {
     badge: "Thala & Watson 117*",
     accentColor: "#ffd000",
     slogan: "Fairytale title return powered by MS Dhoni, Watson's final masterclass & Rayudu.",
+    captain: "MS Dhoni",
+    starPlayer: "MS Dhoni (455 Runs, 150+ SR)",
   },
   "Rajasthan Royals": {
     year: "2024",
@@ -37,6 +45,8 @@ export const PEAK_ERA_METADATA: Record<string, PeakEraInfo> = {
     badge: "Samson, Jaiswal & Chahal",
     accentColor: "#dd0c83",
     slogan: "Sanju Samson (531 runs), Yashasvi Jaiswal, Riyan Parag (573 runs) & Chahal 200 wkts.",
+    captain: "Sanju Samson",
+    starPlayer: "Sanju Samson (531 Runs)",
   },
   "Kolkata Knight Riders": {
     year: "2014",
@@ -44,6 +54,8 @@ export const PEAK_ERA_METADATA: Record<string, PeakEraInfo> = {
     badge: "Gambhir, Narine & Russell",
     accentColor: "#2e1652",
     slogan: "Gautam Gambhir, Orange Cap Robin Uthappa (660 runs), Manish Pandey 94 & Narine.",
+    captain: "Gautam Gambhir",
+    starPlayer: "Sunil Narine (21 Wkts)",
   },
   "Sunrisers Hyderabad": {
     year: "2016",
@@ -51,6 +63,8 @@ export const PEAK_ERA_METADATA: Record<string, PeakEraInfo> = {
     badge: "Warner 848 & Bhuvi 23W",
     accentColor: "#eb5d1b",
     slogan: "David Warner's 848-run title run, Bhuvi Purple Cap (23 wkts) and Fizz magic.",
+    captain: "David Warner",
+    starPlayer: "David Warner (848 Runs)",
   },
   "Punjab Kings": {
     year: "2014",
@@ -58,6 +72,8 @@ export const PEAK_ERA_METADATA: Record<string, PeakEraInfo> = {
     badge: "Sehwag, Maxwell & Miller",
     accentColor: "#ed1b1b",
     slogan: "Virender Sehwag, Glenn Maxwell and Killer Miller smashing bowling attacks.",
+    captain: "George Bailey",
+    starPlayer: "Glenn Maxwell (552 Runs, 187 SR)",
   },
   "Delhi Capitals": {
     year: "2020",
@@ -65,6 +81,8 @@ export const PEAK_ERA_METADATA: Record<string, PeakEraInfo> = {
     badge: "Pant, Iyer & Rabada Pace",
     accentColor: "#05a3ff",
     slogan: "First-ever final run propelled by Rishabh Pant, Rabada and Nortje 156kph.",
+    captain: "Shreyas Iyer",
+    starPlayer: "Kagiso Rabada (30 Wkts)",
   },
   "Gujarat Titans": {
     year: "2023",
@@ -72,6 +90,8 @@ export const PEAK_ERA_METADATA: Record<string, PeakEraInfo> = {
     badge: "Gill 890 & Shami Purple",
     accentColor: "#0c2140",
     slogan: "Shubman Gill's 890-run masterpiece backed by Shami, Rashid & Mohit.",
+    captain: "Hardik Pandya",
+    starPlayer: "Shubman Gill (890 Runs)",
   },
   "Lucknow Super Giants": {
     year: "2024",
@@ -79,10 +99,424 @@ export const PEAK_ERA_METADATA: Record<string, PeakEraInfo> = {
     badge: "KL, Pooran & Mayank Pace",
     accentColor: "#cb165e",
     slogan: "KL Rahul, Nicholas Pooran and Mayank Yadav's 156.7kph rocket pace.",
+    captain: "KL Rahul",
+    starPlayer: "Nicholas Pooran (Finisher)",
   },
 };
 
-export const OFFICIAL_2026_SQUADS: Record<string, MatchPlayer[]> = {
+export const IPL_2026_METADATA: Record<string, FranchiseEraInfo> = {
+  "Mumbai Indians": {
+    year: "2026",
+    eraTitle: "Mumbai Indians (IPL 2026)",
+    badge: "Paltan 2026",
+    accentColor: "#004BA0",
+    slogan: "Hardik Pandya (C), Rohit Sharma, Jasprit Bumrah, Suryakumar Yadav, Tilak Varma & Trent Boult.",
+    captain: "Hardik Pandya",
+    starPlayer: "Jasprit Bumrah (Speed King)",
+  },
+  "Chennai Super Kings": {
+    year: "2026",
+    eraTitle: "Chennai Super Kings (IPL 2026)",
+    badge: "Yellow Army 2026",
+    accentColor: "#ffd000",
+    slogan: "Ruturaj Gaikwad (C), MS Dhoni, Shivam Dube, Noor Ahmad, Prashant Veer & Kartik Sharma.",
+    captain: "Ruturaj Gaikwad",
+    starPlayer: "MS Dhoni (Icon)",
+  },
+  "Royal Challengers Bangalore": {
+    year: "2026",
+    eraTitle: "Royal Challengers Bangalore (IPL 2026)",
+    badge: "Champions 2026",
+    accentColor: "#ff0000",
+    slogan: "Virat Kohli (C), Phil Salt, Rajat Patidar, Venkatesh Iyer, Josh Hazlewood & Bhuvneshwar Kumar.",
+    captain: "Virat Kohli",
+    starPlayer: "Virat Kohli (Run Machine)",
+  },
+  "Kolkata Knight Riders": {
+    year: "2026",
+    eraTitle: "Kolkata Knight Riders (IPL 2026)",
+    badge: "Knights 2026",
+    accentColor: "#2e1652",
+    slogan: "Sunil Narine, Cameron Green (₹25.2cr), Andre Russell, Rinku Singh, Varun Chakaravarthy & Harshit Rana.",
+    captain: "Ajinkya Rahane",
+    starPlayer: "Cameron Green (₹25.20 Cr Record All-Rounder)",
+  },
+  "Sunrisers Hyderabad": {
+    year: "2026",
+    eraTitle: "Sunrisers Hyderabad (IPL 2026)",
+    badge: "Orange Firestorm 2026",
+    accentColor: "#eb5d1b",
+    slogan: "Pat Cummins (C), Travis Head, Heinrich Klaasen, Abhishek Sharma, Ishan Kishan & Liam Livingstone.",
+    captain: "Pat Cummins",
+    starPlayer: "Heinrich Klaasen (Monster)",
+  },
+  "Rajasthan Royals": {
+    year: "2026",
+    eraTitle: "Rajasthan Royals (IPL 2026)",
+    badge: "Halla Bol 2026",
+    accentColor: "#dd0c83",
+    slogan: "Yashasvi Jaiswal, Vaibhav Sooryavanshi, Riyan Parag (C), Dhruv Jurel, Ravindra Jadeja & Jofra Archer.",
+    captain: "Riyan Parag",
+    starPlayer: "Vaibhav Sooryavanshi (Wonderkid MVP)",
+  },
+  "Delhi Capitals": {
+    year: "2026",
+    eraTitle: "Delhi Capitals (IPL 2026)",
+    badge: "Roar Macha 2026",
+    accentColor: "#05a3ff",
+    slogan: "KL Rahul (C), Axar Patel, Kuldeep Yadav, Tristan Stubbs, Mitchell Starc & T Natarajan.",
+    captain: "KL Rahul",
+    starPlayer: "Kuldeep Yadav (Mystery)",
+  },
+  "Punjab Kings": {
+    year: "2026",
+    eraTitle: "Punjab Kings (IPL 2026)",
+    badge: "Jazba Sher 2026",
+    accentColor: "#ed1b1b",
+    slogan: "Shreyas Iyer (C), Arshdeep Singh, Yuzvendra Chahal, Marcus Stoinis, Marco Jansen & Shashank Singh.",
+    captain: "Shreyas Iyer",
+    starPlayer: "Arshdeep Singh (Death Specialist)",
+  },
+  "Gujarat Titans": {
+    year: "2026",
+    eraTitle: "Gujarat Titans (IPL 2026)",
+    badge: "Aava De 2026",
+    accentColor: "#0c2140",
+    slogan: "Shubman Gill (C), Rashid Khan, Sai Sudharsan, Jos Buttler, Mohammed Siraj & Kagiso Rabada.",
+    captain: "Shubman Gill",
+    starPlayer: "Kagiso Rabada (Purple Cap 29 Wkts)",
+  },
+  "Lucknow Super Giants": {
+    year: "2026",
+    eraTitle: "Lucknow Super Giants (IPL 2026)",
+    badge: "Garva Se 2026",
+    accentColor: "#cb165e",
+    slogan: "Rishabh Pant (C), Nicholas Pooran, Mayank Yadav (156.7kph), Ravi Bishnoi & Mitchell Marsh.",
+    captain: "Rishabh Pant",
+    starPlayer: "Nicholas Pooran (Finisher)",
+  },
+};
+
+// -------------------------------------------------------------
+// 1. OFFICIAL 2026 SQUADS (25 Real Players: [0..10] Best XI, [11..14] 4 Impact Subs, [15..24] Bench)
+// -------------------------------------------------------------
+export const IPL_2026_OFFICIAL_SQUADS: Record<string, MatchPlayer[]> = {
+  "Chennai Super Kings": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "Ruturaj Gaikwad", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Dewald Brevis", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "SA" },
+    { name: "Prashant Veer", role: "All-rounder", rating: 91, style: "Left-hand Power Bat / Spin (₹14.2cr)", overseas: false, country: "INDIA" },
+    { name: "Shivam Dube", role: "All-rounder", rating: 93, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "MS Dhoni", role: "Wicketkeeper", rating: 97, style: "Right-hand Thala Finisher (WK)", overseas: false, country: "INDIA" },
+    { name: "Kartik Sharma", role: "Wicketkeeper", rating: 91, style: "Right-hand Hard Hitting WK Bat (₹14.2cr)", overseas: false, country: "INDIA" },
+    { name: "Anshul Kamboj", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Noor Ahmad", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "AFG" },
+    { name: "Matt Henry", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "NZ" },
+    { name: "Mukesh Choudhary", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Gurjapneet Singh", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Akeal Hosein", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "WI" },
+    { name: "Sarfaraz Khan", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Spencer Johnson", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "AUS" },
+    { name: "Shreyas Gopal", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Sanju Samson", role: "Batsman", rating: 96, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Rahul Chahar", role: "Bowler", rating: 95, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Dian Forrester", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "ENG" },
+    { name: "Matthew Short", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "AUS" },
+    { name: "Zak Foulkes", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "NZ" },
+    { name: "Akash Madhwal", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Urvil Patel", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Macneil Noronha", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Kuldip Yadav", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Aman Khan", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+  ],
+
+  "Delhi Capitals": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "KL Rahul", role: "Wicketkeeper", rating: 95, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Prithvi Shaw", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Nitish Rana", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Tristan Stubbs", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "SA" },
+    { name: "David Miller", role: "Batsman", rating: 93, style: "Right-hand Classy Strokeplayer", overseas: true, country: "SA" },
+    { name: "Axar Patel", role: "All-rounder", rating: 93, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Auqib Dar", role: "All-rounder", rating: 91, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Mitchell Starc", role: "Bowler", rating: 96, style: "Express Pace Bowler", overseas: true, country: "AUS" },
+    { name: "Kuldeep Yadav", role: "Bowler", rating: 93, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "T. Natarajan", role: "Bowler", rating: 91, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Mukesh Kumar", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Pathum Nissanka", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "SL" },
+    { name: "Abishek Porel", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Lungi Ngidi", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "SA" },
+    { name: "Ashutosh Sharma", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Dushmantha Chameera", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "SL" },
+    { name: "Rehan Ahmed", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "ENG" },
+    { name: "Kyle Jamieson", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "NZ" },
+    { name: "Karun Nair", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Sameer Rizvi", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Vipraj Nigam", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Ajay Mandal", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Tripurana Vijay", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Madhav Tiwari", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Sahil Parakh", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+  ],
+
+  "Gujarat Titans": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "Shubman Gill", role: "Batsman", rating: 96, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Jos Buttler", role: "Wicketkeeper", rating: 93, style: "Explosive Keeper-Batter (WK)", overseas: true, country: "ENG" },
+    { name: "Sai Sudharsan", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Shahrukh Khan", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Glenn Phillips", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "NZ" },
+    { name: "Rahul Tewatia", role: "All-rounder", rating: 95, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Washington Sundar", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Rashid Khan", role: "Bowler", rating: 95, style: "Express Pace Bowler", overseas: true, country: "AFG" },
+    { name: "Kagiso Rabada", role: "Bowler", rating: 95, style: "Express Pace Bowler", overseas: true, country: "SA" },
+    { name: "Mohammed Siraj", role: "Bowler", rating: 95, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Prasidh Krishna", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Jason Holder", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "WI" },
+    { name: "Anuj Rawat", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Ishant Sharma", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Sai Kishore", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Connor Esterhuizen", role: "Wicketkeeper", rating: 88, style: "Explosive Keeper-Batter (WK)", overseas: true, country: "SA" },
+    { name: "Luke Wood", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "ENG" },
+    { name: "Kumar Kushagra", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Nishant Sindhu", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Arshad Khan", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Gurnoor Singh Brar", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Manav Suthar", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Jayant Yadav", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Ashok Sharma", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Kulwant Khejroliya", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+  ],
+
+  "Kolkata Knight Riders": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "Sunil Narine", role: "All-rounder", rating: 97, style: "Left-hand Opener / Mystery Spin", overseas: true, country: "WI" },
+    { name: "Cameron Green", role: "All-rounder", rating: 96, style: "Right-hand Power All-Rounder / 145kph", overseas: true, country: "AUS" },
+    { name: "Ajinkya Rahane", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Angkrish Raghuvanshi", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Rinku Singh", role: "Batsman", rating: 93, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Ramandeep Singh", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Varun Chakaravarthy", role: "Bowler", rating: 93, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Vaibhav Arora", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Navdeep Saini", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Rahul Tripathi", role: "Batsman", rating: 95, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Blessing Muzarabani", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "INDIA" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Rovman Powell", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "WI" },
+    { name: "Manish Pandey", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Saurabh Dubey", role: "Bowler", rating: 93, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Finn Allen", role: "Wicketkeeper", rating: 88, style: "Explosive Keeper-Batter (WK)", overseas: true, country: "NZ" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Tim Seifert", role: "Wicketkeeper", rating: 88, style: "Explosive Keeper-Batter (WK)", overseas: true, country: "NZ" },
+    { name: "Rachin Ravindra", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "INDIA" },
+    { name: "Anukul Roy", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Umran Malik", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Luvnith Sisodia", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Tejasvi Singh", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Prashant Solanki", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Kartik Tyagi", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Sarthak Ranjan", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Daksh Kamra", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+  ],
+
+  "Lucknow Super Giants": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "Aiden Markram", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "SA" },
+    { name: "Rishabh Pant", role: "Wicketkeeper", rating: 96, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Nicholas Pooran", role: "Wicketkeeper", rating: 95, style: "Explosive Keeper-Batter (WK)", overseas: true, country: "WI" },
+    { name: "Mitchell Marsh", role: "Batsman", rating: 91, style: "Right-hand Classy Strokeplayer", overseas: true, country: "AUS" },
+    { name: "Ayush Badoni", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Abdul Samad", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Shahbaz Ahamad", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Mayank Yadav", role: "Bowler", rating: 91, style: "Right-arm 156.7kph Express Thunderbolt", overseas: false, country: "INDIA" },
+    { name: "Mohammed Shami", role: "Bowler", rating: 95, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Mohsin Khan", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Avesh Khan", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Anrich Nortje", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "SA" },
+    { name: "Arshin Kulkarni", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Matthew Breetzke", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "SA" },
+    { name: "George Linde", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "SA" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Josh Inglis", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "AUS" },
+    { name: "Himmat Singh", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "M. Siddharth", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Digvesh Rathi", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Prince Yadav", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Akash Singh", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Arjun Tendulkar", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Mukul Choudhary", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Naman Tiwari", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Akshat Raghuwanshi", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+  ],
+
+  "Mumbai Indians": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "Rohit Sharma", role: "Batsman", rating: 97, style: "Right-hand Hitman Opener", overseas: false, country: "INDIA" },
+    { name: "Ryan Rickelton", role: "Wicketkeeper", rating: 88, style: "Explosive Keeper-Batter (WK)", overseas: true, country: "SOUTH AFRICA" },
+    { name: "Suryakumar Yadav", role: "Batsman", rating: 97, style: "Right-hand SKY 360", overseas: false, country: "INDIA" },
+    { name: "Tilak Varma", role: "Batsman", rating: 91, style: "Left-hand Middle Order Anchor", overseas: false, country: "INDIA" },
+    { name: "Hardik Pandya", role: "All-rounder", rating: 95, style: "Pace/Spin All-Rounder (C)", overseas: false, country: "INDIA" },
+    { name: "Naman Dhir", role: "All-rounder", rating: 87, style: "Right-hand Power Finisher / Off-spin", overseas: false, country: "INDIA" },
+    { name: "Will Jacks", role: "All-rounder", rating: 89, style: "Right-hand Explosive Bat / Spin", overseas: true, country: "ENGLAND" },
+    { name: "Deepak Chahar", role: "Bowler", rating: 88, style: "Right-arm Powerplay Swing", overseas: false, country: "INDIA" },
+    { name: "Jasprit Bumrah", role: "Bowler", rating: 99, style: "Right-arm Express Yorker King", overseas: false, country: "INDIA" },
+    { name: "Trent Boult", role: "Bowler", rating: 94, style: "Left-arm Lightning Inswing", overseas: true, country: "NEW ZEALAND" },
+    { name: "Mayank Markande", role: "Bowler", rating: 87, style: "Right-arm Leg-break Spin", overseas: false, country: "INDIA" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Shardul Thakur", role: "All-rounder", rating: 88, style: "Right-arm Medium-Fast / Clutch Bat", overseas: false, country: "INDIA" },
+    { name: "Allah Ghazanfar", role: "Bowler", rating: 88, style: "Right-arm Mystery Spin", overseas: true, country: "AFGHANISTAN" },
+    { name: "Robin Minz", role: "Wicketkeeper", rating: 85, style: "Left-hand Power Finisher (WK)", overseas: false, country: "INDIA" },
+    { name: "Sherfane Rutherford", role: "Batsman", rating: 88, style: "Left-hand Caribbean Monster Hitter", overseas: true, country: "WEST INDIES" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Keshav Maharaj", role: "Bowler", rating: 88, style: "Left-arm Orthodox Control", overseas: true, country: "SOUTH AFRICA" },
+    { name: "Corbin Bosch", role: "All-rounder", rating: 86, style: "Right-arm Fast / Hard Hitter", overseas: true, country: "SOUTH AFRICA" },
+    { name: "Ruchit Ahir", role: "Batsman", rating: 83, style: "Right-hand Young Batter", overseas: false, country: "INDIA" },
+    { name: "Ashwani Kumar", role: "Bowler", rating: 84, style: "Right-arm Fast-Medium", overseas: false, country: "INDIA" },
+    { name: "Raghu Sharma", role: "Bowler", rating: 83, style: "Leg-spin Talent", overseas: false, country: "INDIA" },
+    { name: "Mahipal Lomror", role: "All-rounder", rating: 86, style: "Left-hand Spin-Basher / Spin", overseas: false, country: "INDIA" },
+    { name: "Krish Bhagat", role: "Bowler", rating: 82, style: "Right-arm Medium-Fast", overseas: false, country: "INDIA" },
+    { name: "Mohammad Izhar", role: "Bowler", rating: 82, style: "Right-arm Fast", overseas: false, country: "INDIA" },
+    { name: "Danish Malewar", role: "Batsman", rating: 84, style: "Right-hand Promising Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Satyanarayana Raju", role: "All-rounder", rating: 82, style: "Right-arm Fast-Medium / Bat", overseas: false, country: "INDIA" },
+  ],
+
+  "Punjab Kings": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "Prabhsimran Singh", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Priyansh Arya", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Shreyas Iyer", role: "Batsman", rating: 95, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Nehal Wadhera", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Shashank Singh", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Marcus Stoinis", role: "All-rounder", rating: 93, style: "Pace/Spin All-Rounder", overseas: true, country: "AUS" },
+    { name: "Marco Jansen", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "SA" },
+    { name: "Harpreet Brar", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Arshdeep Singh", role: "Bowler", rating: 95, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Yuzvendra Chahal", role: "Bowler", rating: 95, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Lockie Ferguson", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "NZ" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Azmatullah Omarzai", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "AFG" },
+    { name: "Vyshak Vijaykumar", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Xavier Bartlett", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "AUS" },
+    { name: "Vishnu Vinod", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Pravin Dubey", role: "Bowler", rating: 93, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Mitch Owen", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "INDIA" },
+    { name: "Cooper Connolly", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "AUS" },
+    { name: "Ben Dwarshuis", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "AUS" },
+    { name: "Harnoor Pannu", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Pyla Avinash", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Musheer Khan", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Suryansh Shedge", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Yash Thakur", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Vishal Nishad", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+  ],
+
+  "Rajasthan Royals": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "Yashasvi Jaiswal", role: "Batsman", rating: 96, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Vaibhav Sooryavanshi", role: "Batsman", rating: 91, style: "Left-hand 36-ball Centurion Wonderkid", overseas: false, country: "INDIA" },
+    { name: "Dhruv Jurel", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Riyan Parag", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Shimron Hetmyer", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "WI" },
+    { name: "Ravindra Jadeja", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Yudhvir Singh Charak", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Jofra Archer", role: "Bowler", rating: 91, style: "Express Pace Bowler", overseas: true, country: "ENG" },
+    { name: "Ravi Bishnoi", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Sandeep Sharma", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Tushar Deshpande", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Kwena Maphaka", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "SA" },
+    { name: "Shubham Dubey", role: "Batsman", rating: 93, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Nandre Burger", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "SA" },
+    { name: "Donovan Ferreira", role: "Wicketkeeper", rating: 88, style: "Explosive Keeper-Batter (WK)", overseas: true, country: "SA" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Emanjot Chahal", role: "All-rounder", rating: 95, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Kuldeep Sen", role: "Bowler", rating: 93, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Lhuan-dre Pretorius", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "SA" },
+    { name: "Dasun Shanaka", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "SL" },
+    { name: "Adam Milne", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "NZ" },
+    { name: "Sushant Mishra", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Vignesh Puthur", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Yash Raj Punja", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Brijesh Sharma", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Aman Rao", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+  ],
+
+  "Royal Challengers Bangalore": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "Virat Kohli", role: "Batsman", rating: 98, style: "Right-hand Run Machine Opener", overseas: false, country: "INDIA" },
+    { name: "Phil Salt", role: "Wicketkeeper", rating: 93, style: "Explosive Keeper-Batter (WK)", overseas: true, country: "ENG" },
+    { name: "Rajat Patidar", role: "Batsman", rating: 93, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Venkatesh Iyer", role: "All-rounder", rating: 95, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Tim David", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "AUS" },
+    { name: "Krunal Pandya", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Romario Shepherd", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "WI" },
+    { name: "Bhuvneshwar Kumar", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Josh Hazlewood", role: "Bowler", rating: 96, style: "Express Pace Bowler", overseas: true, country: "AUS" },
+    { name: "Yash Dayal", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Suyash Sharma", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Devdutt Padikkal", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Jacob Bethell", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "ENG" },
+    { name: "Rasikh Salam", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Swapnil Singh", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Richard Gleeson", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "ENG" },
+    { name: "Jacob Duffy", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "NZ" },
+    { name: "Jordan Cox", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "ENG" },
+    { name: "Abhinandan Singh", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Mangesh Yadav", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Satvik Deswal", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Kanishk Chouhan", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Vihaan Malhotra", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Vicky Ostwal", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Retained", role: "Batsman", rating: 83, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+  ],
+
+  "Sunrisers Hyderabad": [
+    // === BEST STARTING PLAYING XI (Positions 1-11) ===
+    { name: "Travis Head", role: "Batsman", rating: 96, style: "Left-hand Explosive Opener", overseas: true, country: "INDIA" },
+    { name: "Abhishek Sharma", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Ishan Kishan", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Nitish Kumar Reddy", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Heinrich Klaasen", role: "Wicketkeeper", rating: 98, style: "Right-hand World #1 T20 Finisher (WK)", overseas: true, country: "SA" },
+    { name: "Liam Livingstone", role: "All-rounder", rating: 93, style: "Pace/Spin All-Rounder", overseas: true, country: "ENG" },
+    { name: "Harshal Patel", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Pat Cummins", role: "Bowler", rating: 97, style: "Express Pace Bowler", overseas: true, country: "AUS" },
+    { name: "Gerald Coetzee", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "SA" },
+    { name: "Jaydev Unadkat", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Zeeshan Ansari", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    // === 4 DESIGNATED IMPACT SUBSTITUTES (Positions 12-15) ===
+    { name: "Kamindu Mendis", role: "All-rounder", rating: 88, style: "Pace/Spin All-Rounder", overseas: true, country: "SL" },
+    { name: "Dilshan Madushanka", role: "Batsman", rating: 88, style: "Right-hand Classy Strokeplayer", overseas: true, country: "SL" },
+    { name: "Aniket Verma", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Eshan Malinga", role: "Bowler", rating: 88, style: "Express Pace Bowler", overseas: true, country: "SL" },
+    // === SQUAD RESERVES & BENCH (Positions 16-25) ===
+    { name: "Harsh Dubey", role: "All-rounder", rating: 93, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "R Smaran", role: "Batsman", rating: 87, style: "Right-hand Classy Strokeplayer", overseas: false, country: "INDIA" },
+    { name: "Shivang Kumar", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+    { name: "Salil Arora", role: "Wicketkeeper", rating: 87, style: "Explosive Keeper-Batter (WK)", overseas: false, country: "INDIA" },
+    { name: "Krains Fuletra", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Praful Hinge", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Amit Kumar", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Onkar Tarmale", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "Sakib Hussain", role: "Bowler", rating: 87, style: "Seam / Spin Specialist", overseas: false, country: "INDIA" },
+    { name: "RS Ambrish", role: "All-rounder", rating: 87, style: "Pace/Spin All-Rounder", overseas: false, country: "INDIA" },
+  ],
+
+};
+
+// Default export compatibility alias
+export const OFFICIAL_2026_SQUADS = IPL_2026_OFFICIAL_SQUADS;
+
+export const PEAK_ERA_SQUADS: Record<string, MatchPlayer[]> = {
   "Royal Challengers Bangalore": [
     { name: "Virat Kohli", role: "Batsman", rating: 98, style: "Right-hand bat (Prime 2016 - 973 Runs)", overseas: false },
     { name: "Chris Gayle", role: "Batsman", rating: 94, style: "Left-hand Universe Boss", overseas: true, country: "West Indies" },
@@ -263,3 +697,7 @@ export const OFFICIAL_2026_SQUADS: Record<string, MatchPlayer[]> = {
     { name: "Ashton Turner", role: "Batsman", rating: 84, style: "Right-hand finisher", overseas: true, country: "Australia" },
   ],
 };
+
+export function getTournamentSquads(mode: "ipl2026" | "peak"): Record<string, MatchPlayer[]> {
+  return mode === "peak" ? PEAK_ERA_SQUADS : IPL_2026_OFFICIAL_SQUADS;
+}
