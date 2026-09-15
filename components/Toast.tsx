@@ -43,27 +43,23 @@ function ToastItem({
   const typeConfig = {
     error: {
       icon: AlertCircle,
-      accent: "#ef4444",
-      bg: "bg-red-500/10 border-red-500/30 text-red-700",
-      badge: "bg-red-500 text-white",
+      bg: "bg-red-200 border-black text-black",
+      badgeBg: "bg-red-500 text-white",
     },
     warning: {
       icon: AlertTriangle,
-      accent: "#f59e0b",
-      bg: "bg-amber-500/10 border-amber-500/30 text-amber-700",
-      badge: "bg-amber-500 text-white",
+      bg: "bg-amber-200 border-black text-black",
+      badgeBg: "bg-amber-500 text-black",
     },
     success: {
       icon: CheckCircle2,
-      accent: "#10b981",
-      bg: "bg-emerald-500/10 border-emerald-500/30 text-emerald-700",
-      badge: "bg-emerald-500 text-white",
+      bg: "bg-emerald-200 border-black text-black",
+      badgeBg: "bg-emerald-500 text-black",
     },
     info: {
       icon: Info,
-      accent: "#3b82f6",
-      bg: "bg-blue-500/10 border-blue-500/30 text-blue-700",
-      badge: "bg-blue-500 text-white",
+      bg: "bg-cyan-200 border-black text-black",
+      badgeBg: "bg-cyan-500 text-black",
     },
   };
 
@@ -72,30 +68,24 @@ function ToastItem({
 
   return (
     <div
-      className={`pointer-events-auto rounded-2xl p-3.5 backdrop-blur-2xl border shadow-xl flex items-start gap-3 transition-all duration-300 animate-in slide-in-from-top-3 fade-in ${config.bg} bg-white/90`}
-      style={{
-        boxShadow: `0 10px 25px -5px ${config.accent}25, 0 4px 6px -2px rgba(0, 0, 0, 0.05)`,
-      }}
+      className={`pointer-events-auto rounded-xl p-3.5 border-2 border-black shadow-[4px_4px_0px_#000000] flex items-start gap-3 bg-white text-black transition-transform duration-100 ${config.bg}`}
     >
-      <div
-        className="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-        style={{ backgroundColor: `${config.accent}20`, color: config.accent }}
-      >
-        <Icon className="w-4 h-4" />
+      <div className="w-7 h-7 rounded-lg border-2 border-black flex items-center justify-center shrink-0 mt-0.5 bg-white text-black shadow-[1.5px_1.5px_0px_#000]">
+        <Icon className="w-4 h-4 stroke-[2.5]" />
       </div>
       <div className="flex-1 min-w-0 pr-1">
-        <h4 className="text-[12px] font-bold text-gray-900 tracking-tight leading-none mb-1">
+        <h4 className="text-[13px] font-black text-black tracking-tight leading-none mb-1 uppercase">
           {toast.title}
         </h4>
-        <p className="text-[11px] text-gray-600 leading-snug font-medium">
+        <p className="text-[12px] text-zinc-900 leading-snug font-semibold">
           {toast.message}
         </p>
       </div>
       <button
         onClick={() => onDismiss(toast.id)}
-        className="text-gray-400 hover:text-gray-700 transition p-1 rounded-lg hover:bg-black/5"
+        className="text-black hover:bg-black/10 transition p-1 rounded-md border border-black/40"
       >
-        <X className="w-3.5 h-3.5" />
+        <X className="w-3.5 h-3.5 stroke-[2.5]" />
       </button>
     </div>
   );

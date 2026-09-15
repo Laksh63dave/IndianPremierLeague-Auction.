@@ -2,16 +2,6 @@
 import { useState } from "react";
 import { Zap, Mail, Lock, User, Eye, EyeOff } from "lucide-react";
 
-const fontStyle = {
-  fontFamily:
-    '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Helvetica Neue", sans-serif',
-  WebkitFontSmoothing: "antialiased" as const,
-  letterSpacing: "-0.02em",
-};
-
-const glass =
-  "bg-white/60 backdrop-blur-2xl border border-white/80 shadow-[0_8px_32px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.9)]";
-
 type AuthMode = "login" | "register";
 
 interface AuthScreenProps {
@@ -38,7 +28,6 @@ export default function AuthScreen({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  // Always extract a clean string from whatever error shape Supabase returns
   const extractErrorMessage = (err: any): string => {
     if (!err) return "Something went wrong. Please try again.";
     if (typeof err === "string") return err;
@@ -101,43 +90,32 @@ export default function AuthScreen({
   };
 
   return (
-    <div
-      className="min-h-screen bg-gradient-to-br from-slate-100 via-blue-50/40 to-emerald-50/30 text-gray-900 flex items-center justify-center p-4 sm:p-5 relative overflow-hidden"
-      style={fontStyle}
-    >
-      {/* Ambient blobs */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-amber-200/25 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-blue-200/25 blur-[120px]" />
-        <div className="absolute top-1/3 left-1/3 w-[400px] h-[400px] rounded-full bg-amber-300/10 blur-[100px]" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-sm">
+    <div className="min-h-screen bg-[#f7f6f0] text-black flex items-center justify-center p-4 sm:p-5 relative font-sans">
+      <div className="w-full max-w-sm">
         {/* Header */}
-        <div className="mb-8 text-left">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] mb-3 text-amber-500">
-            <span className="inline-block w-5 h-px rounded bg-amber-500" />
+        <div className="mb-6 text-left">
+          <span className="nb-badge nb-badge-yellow mb-3 inline-block">
             WELCOME TO AUCTIONARENA.
-          </p>
-          <h1 className="text-[30px] sm:text-[36px] font-bold text-gray-900 leading-[1.05] tracking-[-0.04em] mb-2 whitespace-pre-line">
+          </span>
+          <h1 className="text-[30px] sm:text-[36px] font-black text-black leading-[1.05] tracking-tight mb-2 whitespace-pre-line uppercase">
             {mode === "login"
               ? "Sign in to save\nyour legacy."
               : "Join the\nauction room."}
           </h1>
-          <p className="text-[13px] text-gray-500">
+          <p className="text-xs font-bold text-zinc-600">
             {mode === "login"
-              ? "Your squads, purse, and history — all saved."
-              : "Create an account to track every win, every crore."}
+              ? "Your squads, purse, and tournament history — saved."
+              : "Create an account to track every win and every crore."}
           </p>
         </div>
 
         {/* Card */}
-        <div className={`${glass} rounded-3xl p-6 sm:p-7`}>
+        <div className="nb-card p-6 sm:p-7 border-3 border-black shadow-[6px_6px_0px_#000] bg-white">
           {/* Google OAuth */}
           <button
             onClick={handleGoogle}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-3 rounded-2xl border border-black/[0.08] bg-white/70 hover:bg-white/90 text-[13px] font-semibold text-gray-700 transition-all active:scale-[0.98] mb-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)]"
+            className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl border-2 border-black bg-white hover:bg-yellow-100 text-xs font-black uppercase tracking-wider text-black transition-all shadow-[2.5px_2.5px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none mb-5"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
               <path
@@ -161,54 +139,51 @@ export default function AuthScreen({
           </button>
 
           <div className="flex items-center gap-3 mb-5">
-            <div className="flex-1 h-px bg-black/[0.07]" />
-            <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-widest">
+            <div className="flex-1 h-0.5 bg-black" />
+            <span className="text-[10px] text-black font-black uppercase tracking-widest bg-zinc-100 border border-black px-2 py-0.5 rounded">
               or
             </span>
-            <div className="flex-1 h-px bg-black/[0.07]" />
+            <div className="flex-1 h-0.5 bg-black" />
           </div>
 
           {/* Fields */}
-          <div className="space-y-3 mb-4">
+          <div className="space-y-3 mb-4 text-left">
             {mode === "register" && (
               <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
                 <input
                   placeholder="Your name (Captain)"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full bg-white/50 border border-black/[0.08] rounded-xl pl-10 pr-4 py-3 text-[13px] text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 transition"
-                  style={fontStyle}
+                  className="nb-input pl-10 pr-4 text-xs font-bold"
                 />
               </div>
             )}
             <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
               <input
                 type="email"
                 placeholder="Email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                className="w-full bg-white/50 border border-black/[0.08] rounded-xl pl-10 pr-4 py-3 text-[13px] text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 transition"
-                style={fontStyle}
+                className="nb-input pl-10 pr-4 text-xs font-bold"
               />
             </div>
             <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
               <input
                 type={showPassword ? "text" : "password"}
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                className="w-full bg-white/50 border border-black/[0.08] rounded-xl pl-10 pr-10 py-3 text-[13px] text-gray-900 placeholder-gray-400 outline-none focus:border-amber-400 transition"
-                style={fontStyle}
+                className="nb-input pl-10 pr-10 text-xs font-bold"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-black transition"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -221,12 +196,12 @@ export default function AuthScreen({
 
           {/* Error / success */}
           {error && (
-            <div className="mb-3 bg-red-50 border border-red-200 text-red-600 text-[11px] font-medium px-4 py-2.5 rounded-xl">
+            <div className="mb-3 bg-red-200 border-2 border-black text-black text-xs font-bold px-3 py-2 rounded-lg shadow-[2px_2px_0px_#000]">
               {error}
             </div>
           )}
           {success && (
-            <div className="mb-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-medium px-4 py-2.5 rounded-xl">
+            <div className="mb-3 bg-emerald-200 border-2 border-black text-black text-xs font-bold px-3 py-2 rounded-lg shadow-[2px_2px_0px_#000]">
               {success}
             </div>
           )}
@@ -235,19 +210,12 @@ export default function AuthScreen({
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className="w-full py-3.5 rounded-2xl text-[13px] font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-lg"
-            style={{
-              background: loading
-                ? "#d1d5db"
-                : "linear-gradient(135deg, #f59e0b, #ea580c)",
-              color: "#fff",
-              boxShadow: loading ? "none" : "0 8px 24px rgba(245,158,11,0.35)",
-            }}
+            className="w-full py-3.5 nb-btn nb-btn-primary text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[3.5px_3.5px_0px_#000]"
           >
             {loading ? (
-              <span className="inline-block w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+              <span className="inline-block w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
             ) : (
-              <Zap className="w-4 h-4" />
+              <Zap className="w-4 h-4 stroke-[2.5]" />
             )}
             {loading
               ? "Please wait…"
@@ -258,7 +226,7 @@ export default function AuthScreen({
         </div>
 
         {/* Toggle mode */}
-        <p className="text-center mt-5 text-[12px] text-white-500">
+        <p className="text-center mt-5 text-xs text-zinc-700 font-bold">
           {mode === "login"
             ? "New to the auction room?"
             : "Already have an account?"}{" "}
@@ -268,15 +236,10 @@ export default function AuthScreen({
               setError(null);
               setSuccess(null);
             }}
-            className="font-bold text-amber-600 hover:text-amber-700 transition"
+            className="font-black text-black underline hover:text-amber-700 ml-1"
           >
             {mode === "login" ? "Create account" : "Sign in"}
           </button>
-        </p>
-
-        {/* Footer note */}
-        <p className="text-center mt-4 text-[10px] text-gray-400">
-          Your squads are encrypted and stored securely.
         </p>
       </div>
     </div>

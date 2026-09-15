@@ -1,14 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
-import { X, Trophy, LogOut, ChevronRight, Award, Flame, Zap, Shield, Star, Crown, Target, Sparkles, CheckCircle2, Lock } from "lucide-react";
+import { X, Trophy, LogOut, ChevronRight, Award, Zap, Crown, Target, Sparkles } from "lucide-react";
 import { useAuth, GameHistory } from "@/useAuth";
 import { getCompletedTournaments, CompletedTournamentHistory } from "@/lib/tournamentHistory";
-
-const fontStyle = {
-  fontFamily:
-    'var(--font-sans), -apple-system, BlinkMacSystemFont, "Outfit", sans-serif',
-  WebkitFontSmoothing: "antialiased" as const,
-};
 
 const teamColors: Record<string, string> = {
   "Mumbai Indians": "#004BA0",
@@ -98,58 +92,56 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
   const hasHighWinRate = overallWinRate >= 65 && totalTournMatches >= 14;
   const hasSpentBigAuction = history.some((h) => (120 - h.final_purse) >= 100);
 
-  const glassModal =
-    "liquid-glass border border-white/80 shadow-[0_20px_50px_rgba(0,0,0,0.12)] text-gray-900";
-
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-md px-4 pb-4 sm:pb-0 font-sans"
-      style={fontStyle}
+      className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/60 px-4 pb-4 sm:pb-0 font-sans"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`${glassModal} w-full max-w-lg rounded-[32px] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in-95`}
+        className="nb-card w-full max-w-lg rounded-2xl overflow-hidden flex flex-col shadow-[8px_8px_0px_#000] border-3 border-black bg-[#faf9f5]"
         style={{ maxHeight: "88vh" }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.06] bg-black/[0.02]">
+        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-black bg-white">
           <div className="flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-amber-500" />
-            <h2 className="text-xs font-bold uppercase tracking-wider text-gray-900">
-              AuctionArena<span className="text-amber-500">.</span> Career Profile & Honors
+            <div className="w-6 h-6 rounded-md bg-yellow-300 border-1.5 border-black flex items-center justify-center shadow-[1px_1px_0px_#000]">
+              <Trophy className="w-3.5 h-3.5 text-black stroke-[2.5]" />
+            </div>
+            <h2 className="text-xs font-black uppercase tracking-wider text-black">
+              AuctionArena Career Profile & Honors
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="w-7 h-7 rounded-full bg-black/[0.05] hover:bg-black/[0.1] flex items-center justify-center text-gray-500 hover:text-gray-900 transition text-sm font-bold"
+            className="w-8 h-8 rounded-lg bg-zinc-100 hover:bg-red-200 border-2 border-black flex items-center justify-center text-black transition text-sm font-black shadow-[1.5px_1.5px_0px_#000]"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4 stroke-[2.5]" />
           </button>
         </div>
 
-        <div className="overflow-y-auto flex-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="overflow-y-auto flex-1">
           {/* User Info Card */}
-          <div className="px-6 py-4 border-b border-black/[0.06] bg-black/[0.01]">
+          <div className="px-6 py-4 border-b-2 border-black bg-white">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-amber-600 flex items-center justify-center shadow-md shadow-amber-500/20 flex-shrink-0">
-                <span className="text-white font-extrabold text-2xl uppercase">
+              <div className="w-14 h-14 rounded-xl bg-yellow-300 border-2.5 border-black flex items-center justify-center shadow-[3px_3px_0px_#000] flex-shrink-0">
+                <span className="text-black font-black text-2xl uppercase">
                   {username[0]}
                 </span>
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 text-left">
                 <div className="flex items-center gap-2">
-                  <p className="text-[17px] font-extrabold text-gray-900 tracking-tight truncate">
+                  <p className="text-[17px] font-black text-black tracking-tight truncate">
                     {username}
                   </p>
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
+                  <span className="nb-badge nb-badge-yellow">
                     DIRECTOR
                   </span>
                 </div>
-                <p className="text-[11px] text-gray-500 truncate font-medium">{email || "Local Franchise Director"}</p>
+                <p className="text-xs text-zinc-600 truncate font-bold mt-0.5">{email || "Local Franchise Director"}</p>
                 {memberSince && (
-                  <span className="text-[9px] font-semibold text-gray-400 block mt-0.5 uppercase tracking-wider">
+                  <span className="text-[10px] font-bold text-zinc-500 block mt-0.5 uppercase tracking-wider">
                     Member since {memberSince}
                   </span>
                 )}
@@ -158,32 +150,32 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
           </div>
 
           {/* Quick Stats Grid */}
-          <div className="px-6 py-3 border-b border-black/[0.06]">
+          <div className="px-6 py-3 border-b-2 border-black bg-zinc-50">
             <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-2xl p-2.5 text-center bg-amber-50/80 border border-amber-200 shadow-xs">
-                <p className="text-2xl font-extrabold text-amber-700 leading-none flex items-center justify-center gap-1">
-                  <Trophy className="w-4 h-4 text-amber-600" />
+              <div className="rounded-xl p-2.5 text-center bg-yellow-100 border-2 border-black shadow-[2px_2px_0px_#000]">
+                <p className="text-2xl font-black text-black leading-none flex items-center justify-center gap-1">
+                  <Trophy className="w-4 h-4 text-black stroke-[2.5]" />
                   {trophiesCount}
                 </p>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-amber-800 mt-1">
+                <p className="text-[9px] font-black uppercase tracking-wider text-black mt-1">
                   Trophies
                 </p>
               </div>
 
-              <div className="rounded-2xl p-2.5 text-center bg-gray-50/80 border border-gray-200 shadow-xs">
-                <p className="text-2xl font-extrabold text-gray-800 leading-none">
+              <div className="rounded-xl p-2.5 text-center bg-white border-2 border-black shadow-[2px_2px_0px_#000]">
+                <p className="text-2xl font-black text-black leading-none">
                   {totalTournaments}
                 </p>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mt-1">
+                <p className="text-[9px] font-black uppercase tracking-wider text-zinc-600 mt-1">
                   Tournaments
                 </p>
               </div>
 
-              <div className="rounded-2xl p-2.5 text-center bg-emerald-50/80 border border-emerald-200 shadow-xs">
-                <p className="text-2xl font-extrabold text-emerald-700 leading-none">
+              <div className="rounded-xl p-2.5 text-center bg-emerald-100 border-2 border-black shadow-[2px_2px_0px_#000]">
+                <p className="text-2xl font-black text-black leading-none">
                   {overallWinRate}%
                 </p>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-emerald-800 mt-1">
+                <p className="text-[9px] font-black uppercase tracking-wider text-black mt-1">
                   Win Rate
                 </p>
               </div>
@@ -192,32 +184,35 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
 
           {/* 3-Way Tab Selector */}
           <div className="px-6 pt-4 pb-2">
-            <div className="flex bg-black/[0.04] p-1 rounded-2xl border border-black/[0.06] gap-1">
+            <div className="flex bg-white p-1 rounded-xl border-2 border-black shadow-[2px_2px_0px_#000] gap-1">
               <button
                 onClick={() => setActiveTab("trophies")}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 ${activeTab === "trophies"
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-500 hover:text-gray-900"
-                  }`}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 ${
+                  activeTab === "trophies"
+                    ? "bg-yellow-300 text-black border-2 border-black shadow-[1.5px_1.5px_0px_#000]"
+                    : "text-zinc-700 hover:text-black hover:bg-zinc-100 border-2 border-transparent"
+                }`}
               >
-                <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                <Trophy className="w-3.5 h-3.5 stroke-[2.5]" />
                 <span>Trophies</span>
               </button>
               <button
                 onClick={() => setActiveTab("tournaments")}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 ${activeTab === "tournaments"
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-500 hover:text-gray-900"
-                  }`}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 ${
+                  activeTab === "tournaments"
+                    ? "bg-yellow-300 text-black border-2 border-black shadow-[1.5px_1.5px_0px_#000]"
+                    : "text-zinc-700 hover:text-black hover:bg-zinc-100 border-2 border-transparent"
+                }`}
               >
                 <span>Seasons ({tournamentHistory.length})</span>
               </button>
               <button
                 onClick={() => setActiveTab("auctions")}
-                className={`flex-1 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 ${activeTab === "auctions"
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-500 hover:text-gray-900"
-                  }`}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 ${
+                  activeTab === "auctions"
+                    ? "bg-yellow-300 text-black border-2 border-black shadow-[1.5px_1.5px_0px_#000]"
+                    : "text-zinc-700 hover:text-black hover:bg-zinc-100 border-2 border-transparent"
+                }`}
               >
                 <span>Auctions ({history.length})</span>
               </button>
@@ -230,19 +225,19 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
               {/* Championship Titles */}
               <div>
                 <div className="flex items-center gap-1.5 mb-2">
-                  <Crown className="w-4 h-4 text-amber-500" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                  <Crown className="w-4 h-4 text-black stroke-[2.5]" />
+                  <h3 className="text-xs font-black uppercase tracking-wider text-black">
                     Championship Titles ({trophiesCount})
                   </h3>
                 </div>
 
                 {trophiesCount === 0 ? (
-                  <div className="p-5 rounded-2xl border border-black/[0.06] bg-black/[0.02] text-center">
-                    <Trophy className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                    <p className="text-xs font-bold text-gray-700">
+                  <div className="p-5 rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#000] text-center">
+                    <Trophy className="w-8 h-8 text-zinc-400 mx-auto mb-2 stroke-[2]" />
+                    <p className="text-xs font-black text-black uppercase">
                       Trophy cabinet is waiting for its first title.
                     </p>
-                    <p className="text-[10px] text-gray-500 mt-0.5">
+                    <p className="text-[11px] text-zinc-600 font-bold mt-0.5">
                       Qualify for the Playoffs and win the Grand Final to lift the Championship Trophy!
                     </p>
                   </div>
@@ -255,30 +250,30 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
                         return (
                           <div
                             key={idx}
-                            className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 shadow-xs flex items-center justify-between gap-3"
+                            className="p-4 rounded-xl bg-yellow-200 border-2 border-black shadow-[3px_3px_0px_#000] flex items-center justify-between gap-3"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center p-2 text-white shrink-0 shadow-sm">
+                              <div className="w-11 h-11 rounded-lg bg-yellow-400 border-2 border-black flex items-center justify-center p-2 text-black shrink-0 shadow-[1.5px_1.5px_0px_#000]">
                                 {logo ? (
                                   <img src={logo} className="w-full h-full object-contain" alt="" />
                                 ) : (
-                                  <Trophy className="w-5 h-5 text-white" />
+                                  <Trophy className="w-5 h-5 stroke-[2.5]" />
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <h4 className="text-sm font-bold text-gray-900 uppercase truncate">
+                                <h4 className="text-sm font-black text-black uppercase truncate">
                                   {t.teamName}
                                 </h4>
-                                <p className="text-xs font-semibold text-amber-700">
+                                <p className="text-xs font-black text-amber-900">
                                   Season {t.seasonYear} Champions
                                 </p>
-                                <span className="text-[10px] font-medium text-gray-500 block mt-0.5">
-                                  {t.matchesWon} Wins &bull; Top Score: <strong className="text-gray-900 font-bold">{t.highestTeamScore}</strong>
+                                <span className="text-[10px] font-bold text-zinc-800 block mt-0.5">
+                                  {t.matchesWon} Wins &bull; Top Score: <strong className="text-black font-black">{t.highestTeamScore}</strong>
                                 </span>
                               </div>
                             </div>
 
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-full shrink-0 shadow-xs">
+                            <span className="nb-badge bg-black text-yellow-300 border-black shrink-0">
                               CHAMPION
                             </span>
                           </div>
@@ -291,124 +286,104 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
               {/* Career Milestone Badges */}
               <div>
                 <div className="flex items-center gap-1.5 mb-2">
-                  <Award className="w-4 h-4 text-blue-500" />
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-800">
+                  <Award className="w-4 h-4 text-black stroke-[2.5]" />
+                  <h3 className="text-xs font-black uppercase tracking-wider text-black">
                     Career Milestones & Badges
                   </h3>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  {/* Badge 1: Championship Ring */}
+                  {/* Badge 1 */}
                   <div
-                    className={`p-3 rounded-2xl border flex items-center gap-3 transition ${hasWonChampionship
-                      ? "bg-amber-50/80 border-amber-200 shadow-xs"
-                      : "bg-black/[0.02] border-black/[0.06] opacity-60"
-                      }`}
+                    className={`p-3 rounded-xl border-2 border-black flex items-center gap-3 transition ${
+                      hasWonChampionship
+                        ? "bg-yellow-100 shadow-[2px_2px_0px_#000]"
+                        : "bg-zinc-100 opacity-60"
+                    }`}
                   >
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${hasWonChampionship ? "bg-amber-100 text-amber-600" : "bg-black/[0.05] text-gray-400"
-                        }`}
-                    >
-                      <Crown className="w-4 h-4" />
+                    <div className="w-9 h-9 rounded-lg bg-white border-1.5 border-black flex items-center justify-center shrink-0 shadow-[1px_1px_0px_#000]">
+                      <Crown className="w-4 h-4 text-black stroke-[2.5]" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-gray-900 leading-tight uppercase">
-                        Champion Ring
+                      <div className="text-xs font-black text-black leading-tight uppercase">
+                        Champion
                       </div>
-                      <span className="text-[9px] text-gray-500 block">
-                        Win any tournament
+                      <span className="text-[9px] text-zinc-600 font-bold block">
+                        Win a season
                       </span>
-                      <span
-                        className={`text-[8px] font-bold uppercase mt-0.5 inline-block ${hasWonChampionship ? "text-amber-600" : "text-gray-400"
-                          }`}
-                      >
+                      <span className={`text-[8px] font-black uppercase mt-0.5 inline-block ${hasWonChampionship ? "text-emerald-800" : "text-zinc-500"}`}>
                         {hasWonChampionship ? "Unlocked" : "Locked"}
                       </span>
                     </div>
                   </div>
 
-                  {/* Badge 2: Dynasty */}
+                  {/* Badge 2 */}
                   <div
-                    className={`p-3 rounded-2xl border flex items-center gap-3 transition ${hasDynasty
-                      ? "bg-purple-50/80 border-purple-200 shadow-xs"
-                      : "bg-black/[0.02] border-black/[0.06] opacity-60"
-                      }`}
+                    className={`p-3 rounded-xl border-2 border-black flex items-center gap-3 transition ${
+                      hasDynasty
+                        ? "bg-purple-100 shadow-[2px_2px_0px_#000]"
+                        : "bg-zinc-100 opacity-60"
+                    }`}
                   >
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${hasDynasty ? "bg-purple-100 text-purple-600" : "bg-black/[0.05] text-gray-400"
-                        }`}
-                    >
-                      <Sparkles className="w-4 h-4" />
+                    <div className="w-9 h-9 rounded-lg bg-white border-1.5 border-black flex items-center justify-center shrink-0 shadow-[1px_1px_0px_#000]">
+                      <Sparkles className="w-4 h-4 text-black stroke-[2.5]" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-gray-900 leading-tight uppercase">
-                        Dynasty Mode
+                      <div className="text-xs font-black text-black leading-tight uppercase">
+                        Dynasty
                       </div>
-                      <span className="text-[9px] text-gray-500 block">
+                      <span className="text-[9px] text-zinc-600 font-bold block">
                         Win 2+ trophies
                       </span>
-                      <span
-                        className={`text-[8px] font-bold uppercase mt-0.5 inline-block ${hasDynasty ? "text-purple-600" : "text-gray-400"
-                          }`}
-                      >
+                      <span className={`text-[8px] font-black uppercase mt-0.5 inline-block ${hasDynasty ? "text-purple-800" : "text-zinc-500"}`}>
                         {hasDynasty ? "Unlocked" : "Locked"}
                       </span>
                     </div>
                   </div>
 
-                  {/* Badge 3: Elite Win Rate */}
+                  {/* Badge 3 */}
                   <div
-                    className={`p-3 rounded-2xl border flex items-center gap-3 transition ${hasHighWinRate
-                      ? "bg-emerald-50/80 border-emerald-200 shadow-xs"
-                      : "bg-black/[0.02] border-black/[0.06] opacity-60"
-                      }`}
+                    className={`p-3 rounded-xl border-2 border-black flex items-center gap-3 transition ${
+                      hasHighWinRate
+                        ? "bg-emerald-100 shadow-[2px_2px_0px_#000]"
+                        : "bg-zinc-100 opacity-60"
+                    }`}
                   >
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${hasHighWinRate ? "bg-emerald-100 text-emerald-600" : "bg-black/[0.05] text-gray-400"
-                        }`}
-                    >
-                      <Zap className="w-4 h-4" />
+                    <div className="w-9 h-9 rounded-lg bg-white border-1.5 border-black flex items-center justify-center shrink-0 shadow-[1px_1px_0px_#000]">
+                      <Zap className="w-4 h-4 text-black stroke-[2.5]" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-gray-900 leading-tight uppercase">
-                        Elite Win Rate
+                      <div className="text-xs font-black text-black leading-tight uppercase">
+                        Elite Win %
                       </div>
-                      <span className="text-[9px] text-gray-500 block">
-                        Maintain 65%+ win rate
+                      <span className="text-[9px] text-zinc-600 font-bold block">
+                        65%+ win rate
                       </span>
-                      <span
-                        className={`text-[8px] font-bold uppercase mt-0.5 inline-block ${hasHighWinRate ? "text-emerald-600" : "text-gray-400"
-                          }`}
-                      >
+                      <span className={`text-[8px] font-black uppercase mt-0.5 inline-block ${hasHighWinRate ? "text-emerald-800" : "text-zinc-500"}`}>
                         {hasHighWinRate ? "Unlocked" : "Locked"}
                       </span>
                     </div>
                   </div>
 
-                  {/* Badge 4: Auction Titan */}
+                  {/* Badge 4 */}
                   <div
-                    className={`p-3 rounded-2xl border flex items-center gap-3 transition ${hasSpentBigAuction
-                      ? "bg-blue-50/80 border-blue-200 shadow-xs"
-                      : "bg-black/[0.02] border-black/[0.06] opacity-60"
-                      }`}
+                    className={`p-3 rounded-xl border-2 border-black flex items-center gap-3 transition ${
+                      hasSpentBigAuction
+                        ? "bg-cyan-100 shadow-[2px_2px_0px_#000]"
+                        : "bg-zinc-100 opacity-60"
+                    }`}
                   >
-                    <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${hasSpentBigAuction ? "bg-blue-100 text-blue-600" : "bg-black/[0.05] text-gray-400"
-                        }`}
-                    >
-                      <Target className="w-4 h-4" />
+                    <div className="w-9 h-9 rounded-lg bg-white border-1.5 border-black flex items-center justify-center shrink-0 shadow-[1px_1px_0px_#000]">
+                      <Target className="w-4 h-4 text-black stroke-[2.5]" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-gray-900 leading-tight uppercase">
+                      <div className="text-xs font-black text-black leading-tight uppercase">
                         Auction Titan
                       </div>
-                      <span className="text-[9px] text-gray-500 block">
-                        Deploy ₹100+ Cr purse
+                      <span className="text-[9px] text-zinc-600 font-bold block">
+                        Spend ₹100+ Cr
                       </span>
-                      <span
-                        className={`text-[8px] font-bold uppercase mt-0.5 inline-block ${hasSpentBigAuction ? "text-blue-600" : "text-gray-400"
-                          }`}
-                      >
+                      <span className={`text-[8px] font-black uppercase mt-0.5 inline-block ${hasSpentBigAuction ? "text-blue-800" : "text-zinc-500"}`}>
                         {hasSpentBigAuction ? "Unlocked" : "Locked"}
                       </span>
                     </div>
@@ -422,9 +397,9 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
           {activeTab === "tournaments" && (
             <div className="px-6 py-3 space-y-3">
               {tournamentHistory.length === 0 ? (
-                <div className="text-center py-8 rounded-2xl border border-black/[0.06] bg-black/[0.02] p-6">
-                  <Trophy className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                  <p className="text-xs text-gray-500 font-bold">
+                <div className="text-center py-8 rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#000] p-6">
+                  <Trophy className="w-8 h-8 text-zinc-400 mx-auto mb-2 stroke-[2]" />
+                  <p className="text-xs text-zinc-700 font-black uppercase">
                     No completed tournaments yet.
                   </p>
                 </div>
@@ -434,74 +409,75 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
                   return (
                     <div
                       key={tourn.id}
-                      className="border border-black/[0.06] bg-white rounded-2xl p-4 shadow-xs space-y-2.5 text-left"
+                      className="border-2 border-black bg-white rounded-xl p-4 shadow-[3px_3px_0px_#000] space-y-2.5 text-left"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-xl bg-black/[0.04] border border-black/[0.06] flex items-center justify-center p-1 shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-zinc-100 border border-black flex items-center justify-center p-1 shrink-0">
                             {logo ? (
                               <img src={logo} className="w-full h-full object-contain" alt="" />
                             ) : (
-                              <Trophy className="w-4 h-4 text-amber-500" />
+                              <Trophy className="w-4 h-4 text-black stroke-[2.5]" />
                             )}
                           </div>
                           <div>
-                            <h4 className="text-xs font-bold truncate text-gray-900 uppercase">
+                            <h4 className="text-xs font-black truncate text-black uppercase">
                               {tourn.teamName}
                             </h4>
-                            <span className="text-[9px] text-gray-500 font-medium">
+                            <span className="text-[10px] text-zinc-600 font-bold">
                               Season {tourn.seasonYear} &bull; {formatDate(tourn.completedAt)}
                             </span>
                           </div>
                         </div>
 
                         <span
-                          className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${tourn.outcome === "champion"
-                            ? "bg-amber-100 text-amber-800 border border-amber-300"
-                            : tourn.outcome === "runner_up"
-                              ? "bg-blue-100 text-blue-800 border border-blue-300"
-                              : tourn.outcome === "playoffs"
-                                ? "bg-purple-100 text-purple-800 border border-purple-300"
-                                : "bg-gray-100 text-gray-600 border border-gray-200"
-                            }`}
+                          className={`nb-badge ${
+                            tourn.outcome === "champion"
+                              ? "nb-badge-yellow"
+                              : tourn.outcome === "runner_up"
+                                ? "nb-badge-cyan"
+                                : tourn.outcome === "playoffs"
+                                  ? "nb-badge-purple"
+                                  : "bg-zinc-100 text-black"
+                          }`}
                         >
                           {tourn.outcomeBadge}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-black/[0.06]">
-                        <div className="p-2 rounded-xl border border-black/[0.04] bg-black/[0.01]">
-                          <span className="text-[8px] font-bold uppercase text-gray-400 block">
+                      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-zinc-200">
+                        <div className="p-2 rounded-lg border border-black bg-zinc-50">
+                          <span className="text-[8px] font-black uppercase text-zinc-500 block">
                             Matches (W / L)
                           </span>
-                          <span className="text-[11px] font-bold text-gray-900">
-                            {tourn.matchesPlayed} Mat ({tourn.matchesWon}W - {tourn.matchesLost}L)
+                          <span className="text-[11px] font-black text-black">
+                            {tourn.matchesPlayed}M ({tourn.matchesWon}W - {tourn.matchesLost}L)
                           </span>
                         </div>
 
-                        <div className="p-2 rounded-xl border border-black/[0.04] bg-black/[0.01]">
-                          <span className="text-[8px] font-bold uppercase text-gray-400 block">
+                        <div className="p-2 rounded-lg border border-black bg-zinc-50">
+                          <span className="text-[8px] font-black uppercase text-zinc-500 block">
                             Highest Team Total
                           </span>
-                          <span className="text-[11px] font-bold truncate block text-amber-700">
+                          <span className="text-[11px] font-black truncate block text-amber-700">
                             {tourn.highestTeamScore}
                           </span>
                         </div>
 
-                        <div className="p-2 rounded-xl border border-black/[0.04] bg-black/[0.01]">
-                          <span className="text-[8px] font-bold uppercase text-orange-600 block">
+                        <div className="p-2 rounded-lg border border-black bg-zinc-50">
+                          <span className="text-[8px] font-black uppercase text-orange-700 block">
                             Top Run Scorer
                           </span>
-                          <span className="text-[11px] font-bold text-gray-800 truncate block">
+                          <span className="text-[11px] font-black text-black truncate block">
                             {tourn.topRunScorer}
                           </span>
                         </div>
 
-                        <div className="p-2 rounded-xl border border-black/[0.04] bg-black/[0.01]">
-                          <span className="text-[8px] font-bold uppercase text-purple-600 block">
+                        <div className="p-2 rounded-lg border border-black bg-zinc-50">
+                          <span className="text-[8px] font-black uppercase text-purple-700 block">
                             Top Wicket Taker
                           </span>
-                          <span className="text-[11px] font-bold text-gray-800 truncate block">
+                          <span className="text-[11px] font-black text-black truncate block">
                             {tourn.topWicketTaker}
                           </span>
                         </div>
@@ -518,62 +494,62 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
             <div className="px-6 py-3 space-y-2">
               {loadingHistory ? (
                 <div className="flex items-center justify-center py-8">
-                  <div className="w-5 h-5 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : history.length === 0 ? (
-                <div className="text-center py-8 rounded-2xl border border-black/[0.06] bg-black/[0.02] p-6">
-                  <Trophy className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                  <p className="text-xs text-gray-500 font-bold">
+                <div className="text-center py-8 rounded-xl border-2 border-black bg-white shadow-[2px_2px_0px_#000] p-6">
+                  <Trophy className="w-8 h-8 text-zinc-400 mx-auto mb-2 stroke-[2]" />
+                  <p className="text-xs text-zinc-700 font-black uppercase">
                     No mega auction records found.
                   </p>
                 </div>
               ) : (
                 history.map((game) => {
                   const isExpanded = expandedGame === game.id;
-                  const color = teamColors[game.team_name] || "#f59e0b";
                   const logo = teamLogos[game.team_name];
                   const spent = +(120 - game.final_purse).toFixed(2);
 
                   return (
                     <div
                       key={game.id}
-                      className="border border-black/[0.06] bg-white rounded-2xl overflow-hidden text-left shadow-xs"
+                      className="border-2 border-black bg-white rounded-xl overflow-hidden text-left shadow-[2.5px_2.5px_0px_#000]"
                     >
-                      <div className="w-full flex items-center gap-3 px-4 py-3 hover:bg-black/[0.01] transition relative">
+                      <div className="w-full flex items-center gap-3 px-4 py-3 hover:bg-yellow-50 transition relative">
                         <button
                           onClick={() => setExpandedGame(isExpanded ? null : game.id)}
                           className="absolute inset-0 w-full h-full z-0"
                         />
-                        <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden bg-black/[0.04] border border-black/[0.06] shadow-xs relative z-10">
+                        <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden bg-zinc-100 border border-black shadow-[1px_1px_0px_#000] relative z-10">
                           {logo ? (
                             <img src={logo} className="w-6 h-6 object-contain" alt="" />
                           ) : (
-                            <Trophy className="w-4 h-4 text-amber-500" />
+                            <Trophy className="w-4 h-4 text-black stroke-[2.5]" />
                           )}
                         </div>
                         <div className="flex-1 min-w-0 relative z-10">
-                          <p className="text-[12px] font-bold uppercase tracking-wider truncate" style={{ color }}>
+                          <p className="text-[12px] font-black uppercase tracking-wider truncate text-black">
                             {game.team_name}
                           </p>
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[9px] font-semibold text-gray-400">
+                            <span className="text-[9px] font-bold text-zinc-500">
                               {formatDate(game.created_at)}
                             </span>
                             <span
-                              className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full ${game.status === "completed"
-                                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                : "bg-amber-50 text-amber-700 border border-amber-200"
-                                }`}
+                              className={`nb-badge ${
+                                game.status === "completed"
+                                  ? "nb-badge-emerald"
+                                  : "nb-badge-yellow"
+                              }`}
                             >
                               {game.status}
                             </span>
                           </div>
                         </div>
                         <div className="text-right flex-shrink-0 relative z-10">
-                          <p className="text-base font-extrabold text-emerald-700 leading-none">
+                          <p className="text-base font-black text-black leading-none">
                             ₹{game.final_purse}Cr
                           </p>
-                          <p className="text-[9px] text-gray-400">
+                          <p className="text-[9px] text-zinc-600 font-bold">
                             {game.squad_json?.length || 0} players
                           </p>
                         </div>
@@ -584,42 +560,31 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
                               e.stopPropagation();
                               onResume(game.id);
                             }}
-                            className="relative z-20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white bg-amber-500 hover:bg-amber-600 rounded-xl transition ml-1 shrink-0 shadow-sm"
+                            className="relative z-20 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-black bg-yellow-300 hover:bg-yellow-400 border border-black rounded-lg transition ml-1 shrink-0 shadow-[1px_1px_0px_#000]"
                           >
                             Resume
                           </button>
                         )}
 
                         <ChevronRight
-                          className={`w-4 h-4 text-gray-400 flex-shrink-0 transition-transform relative z-10 ${isExpanded ? "rotate-90" : ""
-                            }`}
+                          className={`w-4 h-4 text-black flex-shrink-0 transition-transform relative z-10 ${
+                            isExpanded ? "rotate-90" : ""
+                          }`}
                         />
                       </div>
 
                       {isExpanded && game.squad_json?.length > 0 && (
-                        <div className="border-t border-black/[0.06] px-4 py-3 bg-black/[0.02]">
-                          <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500 mb-2">
+                        <div className="border-t-2 border-black px-4 py-3 bg-zinc-50">
+                          <p className="text-[9px] font-black uppercase tracking-widest text-zinc-700 mb-2">
                             Squad (spent ₹{spent}Cr)
                           </p>
                           <div className="space-y-1">
                             {game.squad_json.map((p: any, i: number) => (
-                              <div key={i} className="flex items-center justify-between">
+                              <div key={i} className="flex items-center justify-between text-[11px] font-bold">
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span
-                                    className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${p.role === "Batsman"
-                                      ? "bg-blue-500"
-                                      : p.role === "Bowler"
-                                        ? "bg-rose-500"
-                                        : p.role === "All-rounder"
-                                          ? "bg-emerald-500"
-                                          : "bg-amber-500"
-                                      }`}
-                                  />
-                                  <span className="text-[10px] text-gray-800 truncate font-semibold">
-                                    {p.name}
-                                  </span>
+                                  <span className="truncate text-black">{p.name}</span>
                                 </div>
-                                <span className="text-[10px] font-bold text-emerald-700 flex-shrink-0 ml-2">
+                                <span className="text-black font-black flex-shrink-0 ml-2">
                                   ₹{p.price}Cr
                                 </span>
                               </div>
@@ -635,16 +600,16 @@ export default function ProfileModal({ onClose, onResume }: ProfileModalProps) {
           )}
 
           {/* Sign out */}
-          <div className="px-6 py-4 border-t border-black/[0.06]">
+          <div className="px-6 py-4 border-t-2 border-black bg-white">
             <button
               onClick={handleSignOut}
               disabled={signingOut}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl border border-red-200 bg-red-50 text-red-700 text-[12px] font-bold uppercase tracking-wider hover:bg-red-100 transition-all active:scale-[0.98]"
+              className="w-full flex items-center justify-center gap-2 py-3 nb-btn nb-btn-danger text-xs uppercase tracking-wider shadow-[3px_3px_0px_#000]"
             >
               {signingOut ? (
-                <span className="inline-block w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
+                <span className="inline-block w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
               ) : (
-                <LogOut className="w-4 h-4" />
+                <LogOut className="w-4 h-4 stroke-[2.5]" />
               )}
               {signingOut ? "Signing out…" : "Sign out"}
             </button>

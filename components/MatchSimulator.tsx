@@ -3,23 +3,14 @@ import React, { useState, useEffect, useMemo } from "react";
 import {
   Zap,
   Play,
-  Volume2,
-  VolumeX,
   Clock,
-  ChevronRight,
-  User,
-  Users,
   Award,
   FastForward,
   Shield,
-  Plane,
-  Target,
   Flame,
   RotateCcw,
   Sparkles,
-  CheckCircle2,
   Coins,
-  AlertTriangle,
 } from "lucide-react";
 import {
   InningsState,
@@ -158,7 +149,7 @@ export default function MatchSimulator({
   const [innings1, setInnings1] = useState<InningsState | null>(null);
   const [innings2, setInnings2] = useState<InningsState | null>(null);
 
-  // Broadcast Match Event Animation Badge State
+  // Match Event Animation Badge State
   const [lastBigEvent, setLastBigEvent] = useState<{
     type: "six" | "four" | "wicket";
     text: string;
@@ -189,7 +180,6 @@ export default function MatchSimulator({
       if (userWon) {
         soundEngine.playSoldFanfare(true);
       } else {
-        // AI decides whether to bat or bowl based on stadium
         soundEngine.playBidSound(false);
         const stadiumPrefersChasing =
           venue.includes("Wankhede") ||
@@ -215,7 +205,6 @@ export default function MatchSimulator({
 
   const handleStartMatchAfterToss = () => {
     soundEngine.playBlockbusterChime();
-    const isUserHome = userTeam === homeTeam.name;
     let homeBatsFirst = true;
 
     if (tossWinner === homeTeam.name) {
@@ -255,7 +244,7 @@ export default function MatchSimulator({
   const activeInnings: InningsState | null =
     currentInningsNum === 1 ? innings1 : innings2 || innings1;
 
-  // Live TV Broadcast Win Predictor Calculation
+  // Win Predictor Calculation
   const winProbability = useMemo(() => {
     if (!activeInnings) return { batWinPct: 50, bowlWinPct: 50 };
     if (activeInnings.isCompleted) {
@@ -265,7 +254,6 @@ export default function MatchSimulator({
       }
     }
     if (activeInnings.target) {
-      // 2nd Innings Chasing calculation
       const needed = Math.max(0, activeInnings.target - activeInnings.score);
       const ballsLeft = Math.max(1, 120 - (activeInnings.overs * 6 + activeInnings.balls));
       const wicketsInHand = Math.max(0, 10 - activeInnings.wickets);
@@ -275,7 +263,6 @@ export default function MatchSimulator({
       prob = Math.max(5, Math.min(95, prob));
       return { batWinPct: Math.round(prob), bowlWinPct: Math.round(100 - prob) };
     } else {
-      // 1st Innings Projected calculation vs par 180
       const curOvers = activeInnings.overs + activeInnings.balls / 6;
       const crr = activeInnings.score / Math.max(0.5, curOvers);
       const projScore = Math.round(crr * 20);
@@ -333,7 +320,6 @@ export default function MatchSimulator({
         return;
       }
 
-      // Check AI Impact sub
       const { updatedInnings: aiCheckedInn1 } = aiConsiderImpactSub(
         innings1,
         opponentNominatedSubs,
@@ -376,7 +362,6 @@ export default function MatchSimulator({
         return;
       }
 
-      // Strategic Timeout at 9.0 overs
       if (nextInnings.overs === 9 && nextInnings.balls === 0 && !timeoutTaken) {
         setAutoPlay(false);
         setShowTimeoutModal(true);
@@ -396,7 +381,6 @@ export default function MatchSimulator({
         return;
       }
 
-      // Check AI Impact sub for Innings 2
       const { updatedInnings: aiCheckedInn2 } = aiConsiderImpactSub(
         innings2,
         opponentNominatedSubs,
@@ -566,7 +550,6 @@ export default function MatchSimulator({
     if (!activeInnings || activeInnings.isCompleted) return;
     soundEngine.playPopSound(700);
 
-    // If user is batting, directly simulate the batting innings based on selected intent!
     if (isUserBatting) {
       if (currentInningsNum === 1 && innings1) {
         const next = simulateEntireInnings(innings1, aggression);
@@ -582,7 +565,6 @@ export default function MatchSimulator({
       return;
     }
 
-    // Only if user is bowling, open the tactical bowling planner for captaincy
     const initialPlan = generateSmartPlan(
       activeInnings.bowlers,
       activeInnings.overs,
@@ -672,7 +654,6 @@ export default function MatchSimulator({
     }
   };
 
-  // Apply Impact Player with Real IPL Rules
   const handleApplyImpactSub = () => {
     if (!selectedOutgoingPlayer || !selectedImpactPlayer || !activeInnings) return;
     soundEngine.playSoldFanfare(true);
@@ -682,7 +663,6 @@ export default function MatchSimulator({
     const isUserHome = userTeam === homeTeam.name;
     const currentXI = isUserHome ? [...activeHomeXI] : [...activeAwayXI];
 
-    // Update active XI for match carry-over
     const replacedIdx = currentXI.findIndex(
       (p) => p.name.toLowerCase() === selectedOutgoingPlayer.toLowerCase()
     );
@@ -696,59 +676,55 @@ export default function MatchSimulator({
     }
 
     if (currentInningsNum === 1 && innings1) {
+      const isBattingSide = innings1.battingTeam === userTeam;
       const updated = replaceWithImpactSub(
         innings1,
         selectedOutgoingPlayer,
         selectedImpactPlayer,
-        isUserBatting
+        isBattingSide
       );
       setInnings1(updated);
     } else if (innings2) {
+      const isBattingSide = innings2.battingTeam === userTeam;
       const updated = replaceWithImpactSub(
         innings2,
         selectedOutgoingPlayer,
         selectedImpactPlayer,
-        isUserBatting
+        isBattingSide
       );
       setInnings2(updated);
     }
   };
 
-  const finishMatch = (finalInn2?: InningsState) => {
-    const inn2 = finalInn2 || innings2;
-    if (!inn2 || !innings1) return;
+  const finishMatch = (inn2: InningsState) => {
+    if (!innings1) return;
+    const target = inn2.target || innings1.score + 1;
+    const isChased = inn2.score >= target;
+    const isTie = inn2.score === target - 1 && inn2.isCompleted;
 
-    let winner = "";
-    let resultSummary = "";
+    const winner = isTie
+      ? "Super Over (Tied)"
+      : isChased
+        ? inn2.battingTeam
+        : inn2.bowlingTeam;
 
-    if (inn2.score >= (inn2.target || 0)) {
-      winner = inn2.battingTeam;
-      const wicketsLeft = 10 - inn2.wickets;
-      resultSummary = `${winner} won by ${wicketsLeft} wickets`;
-    } else if (inn2.score < innings1.score) {
-      winner = innings1.battingTeam;
-      const runMargin = innings1.score - inn2.score;
-      resultSummary = `${winner} won by ${runMargin} runs`;
-    } else {
-      winner = innings1.battingTeam;
-      resultSummary = `Match tied (${winner} won Super Over)`;
-    }
+    const resultSummary = isTie
+      ? "Match tied! (Scores level)"
+      : isChased
+        ? `${inn2.battingTeam} won by ${10 - inn2.wickets} wickets`
+        : `${inn2.bowlingTeam} won by ${target - 1 - inn2.score} runs`;
 
     const allBatters = [...innings1.batters, ...inn2.batters];
     const allBowlers = [...innings1.bowlers, ...inn2.bowlers];
 
     const bestBatter = [...allBatters].sort((a, b) => b.runs - a.runs)[0];
-    const bestBowler = [...allBowlers].sort((a, b) => b.wickets - a.wickets)[0];
+    const bestBowler = [...allBowlers].sort((a, b) => b.wickets - a.wickets || a.runsConceded - b.runsConceded)[0];
 
-    const potmName =
-      (bestBowler?.wickets || 0) >= 3
-        ? bestBowler.player.name
-        : bestBatter?.player.name || homeTeam.squad[0].name;
-
-    const potmSummary =
-      (bestBowler?.wickets || 0) >= 3
-        ? `${bestBowler.wickets}/${bestBowler.runsConceded} (${bestBowler.overs} ov)`
-        : `${bestBatter?.runs || 45} runs (${bestBatter?.balls || 28}b, ${bestBatter?.fours || 4}x4, ${bestBatter?.sixes || 2}x6)`;
+    const isBowlerPOTM = bestBowler && bestBowler.wickets >= 3;
+    const potmName = isBowlerPOTM ? bestBowler.player.name : bestBatter?.player.name || "Top Performer";
+    const potmSummary = isBowlerPOTM
+      ? `${bestBowler.wickets}/${bestBowler.runsConceded} (${bestBowler.overs} ov)`
+      : `${bestBatter?.runs || 45} runs (${bestBatter?.balls || 28}b, ${bestBatter?.fours || 4}x4, ${bestBatter?.sixes || 2}x6)`;
 
     soundEngine.playSoldFanfare(winner === userTeam);
     fireTeamConfetti([teamColors[winner] || "#ffd700", "#ffffff"]);
@@ -772,83 +748,75 @@ export default function MatchSimulator({
     });
   };
 
-  const glass =
-    "liquid-glass rounded-3xl p-5 sm:p-6 shadow-xl text-gray-900 border border-white/80";
-
   // -------------------------------------------------------------
   // RENDER 1: OFFICIAL COIN TOSS CEREMONY SCREEN
   // -------------------------------------------------------------
   if (!tossCompleted) {
-    const userStartingXI = userTeam === homeTeam.name ? activeHomeXI : activeAwayXI;
-    const opponentTeam = userTeam === homeTeam.name ? awayTeam.name : homeTeam.name;
-
     return (
-      <div className="w-full max-w-2xl mx-auto space-y-6 text-center animate-in fade-in zoom-in-95 font-sans">
-        <div className={`${glass} rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 relative overflow-hidden`}>
+      <div className="w-full max-w-2xl mx-auto space-y-5 text-center font-sans">
+        <div className="nb-card p-6 sm:p-8 space-y-6 border-3 border-black shadow-[6px_6px_0px_#000] bg-white">
           {/* Header */}
-          <div className="border-b border-black/[0.06] pb-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-bold uppercase tracking-wider text-amber-800 mb-2">
-              <Coins className="w-3.5 h-3.5 text-amber-600" />
+          <div className="border-b-2 border-black pb-4">
+            <div className="nb-badge nb-badge-yellow mb-2 inline-flex items-center gap-1.5">
+              <Coins className="w-3.5 h-3.5 stroke-[2.5]" />
               The Official Toss Ceremony
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black text-black tracking-tight uppercase">
               {matchTitle} • Match Day
             </h1>
-            <p className="text-xs text-gray-500 mt-1">
-              Venue: <span className="font-bold text-gray-800">{venue}</span>
+            <p className="text-xs text-zinc-600 font-bold mt-1">
+              Venue: <span className="font-black text-black">{venue}</span>
             </p>
           </div>
 
           {/* Teams Face-Off */}
           <div className="flex items-center justify-around gap-4 py-2">
             <div className="flex flex-col items-center gap-2 max-w-[140px] text-center">
-              <div className="w-18 h-18 rounded-2xl bg-white border border-black/[0.06] p-2.5 shadow-sm flex items-center justify-center hover:scale-105 transition-transform">
+              <div className="w-18 h-18 rounded-xl bg-zinc-50 border-2 border-black p-2.5 shadow-[2px_2px_0px_#000] flex items-center justify-center">
                 <img src={teamLogos[homeTeam.name]} className="w-full h-full object-contain" alt="" />
               </div>
-              <span className="text-xs font-bold text-gray-900 tracking-wider uppercase leading-tight">{homeTeam.name}</span>
+              <span className="text-xs font-black text-black uppercase leading-tight">{homeTeam.name}</span>
               {homeTeam.name === userTeam && (
-                <span className="text-[9px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
-                  YOU
-                </span>
+                <span className="nb-badge nb-badge-yellow">YOU</span>
               )}
             </div>
 
-            <div className="text-2xl font-black text-amber-500 italic tracking-widest">VS</div>
+            <div className="text-2xl font-black bg-yellow-300 border-2 border-black px-3 py-1 rounded-lg shadow-[2px_2px_0px_#000] italic tracking-widest">
+              VS
+            </div>
 
             <div className="flex flex-col items-center gap-2 max-w-[140px] text-center">
-              <div className="w-18 h-18 rounded-2xl bg-white border border-black/[0.06] p-2.5 shadow-sm flex items-center justify-center hover:scale-105 transition-transform">
+              <div className="w-18 h-18 rounded-xl bg-zinc-50 border-2 border-black p-2.5 shadow-[2px_2px_0px_#000] flex items-center justify-center">
                 <img src={teamLogos[awayTeam.name]} className="w-full h-full object-contain" alt="" />
               </div>
-              <span className="text-xs font-bold text-gray-900 tracking-wider uppercase leading-tight">{awayTeam.name}</span>
+              <span className="text-xs font-black text-black uppercase leading-tight">{awayTeam.name}</span>
               {awayTeam.name === userTeam && (
-                <span className="text-[9px] font-bold text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
-                  YOU
-                </span>
+                <span className="nb-badge nb-badge-yellow">YOU</span>
               )}
             </div>
           </div>
 
           {/* Coin Flip Interactive Stage */}
-          <div className="p-6 rounded-3xl bg-black/[0.02] border border-black/[0.06] space-y-4">
-            {/* Spinning Coin Visual */}
+          <div className="p-6 rounded-xl bg-zinc-50 border-2 border-black shadow-[3px_3px_0px_#000] space-y-4">
             <div className="flex justify-center py-2">
               <div
-                className={`w-24 h-24 rounded-full bg-gradient-to-tr from-amber-400 via-yellow-300 to-amber-500 border-4 border-amber-300 shadow-[0_8px_30px_rgba(245,158,11,0.3)] flex items-center justify-center text-amber-950 font-black text-lg select-none transition-transform duration-700 ${isFlippingCoin ? "animate-spin scale-110" : ""
-                  }`}
+                className={`w-24 h-24 rounded-full bg-yellow-300 border-3 border-black shadow-[4px_4px_0px_#000] flex items-center justify-center text-black font-black text-lg select-none transition-transform duration-700 ${
+                  isFlippingCoin ? "animate-spin scale-110" : ""
+                }`}
               >
                 {coinResult ? (
-                  <span className="uppercase tracking-widest text-sm font-extrabold">
+                  <span className="uppercase tracking-widest text-sm font-black">
                     {coinResult}
                   </span>
                 ) : (
-                  <Coins className="w-10 h-10 text-amber-900 opacity-90" />
+                  <Coins className="w-10 h-10 text-black stroke-[2.5]" />
                 )}
               </div>
             </div>
 
             {!coinResult && (
               <div className="space-y-4">
-                <p className="text-xs font-bold text-gray-600 uppercase tracking-wider">
+                <p className="text-xs font-black text-black uppercase tracking-wider">
                   Call the coin toss:
                 </p>
                 <div className="flex justify-center gap-3">
@@ -858,10 +826,11 @@ export default function MatchSimulator({
                       soundEngine.playPopSound(600);
                       setUserTossCall("heads");
                     }}
-                    className={`px-6 py-3 rounded-2xl font-bold text-xs uppercase tracking-wider transition-all border ${userTossCall === "heads"
-                        ? "bg-amber-500 text-white border-amber-500 shadow-md scale-105"
-                        : "bg-white text-gray-700 border-black/[0.06] hover:border-amber-400"
-                      }`}
+                    className={`px-6 py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all border-2 border-black ${
+                      userTossCall === "heads"
+                        ? "bg-yellow-300 text-black shadow-[3px_3px_0px_#000]"
+                        : "bg-white text-zinc-700 hover:bg-zinc-100 shadow-[1.5px_1.5px_0px_#000]"
+                    }`}
                   >
                     👑 HEADS
                   </button>
@@ -871,10 +840,11 @@ export default function MatchSimulator({
                       soundEngine.playPopSound(600);
                       setUserTossCall("tails");
                     }}
-                    className={`px-6 py-3 rounded-2xl font-bold text-xs uppercase tracking-wider transition-all border ${userTossCall === "tails"
-                        ? "bg-amber-500 text-white border-amber-500 shadow-md scale-105"
-                        : "bg-white text-gray-700 border-black/[0.06] hover:border-amber-400"
-                      }`}
+                    className={`px-6 py-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all border-2 border-black ${
+                      userTossCall === "tails"
+                        ? "bg-yellow-300 text-black shadow-[3px_3px_0px_#000]"
+                        : "bg-white text-zinc-700 hover:bg-zinc-100 shadow-[1.5px_1.5px_0px_#000]"
+                    }`}
                   >
                     ⚡ TAILS
                   </button>
@@ -883,44 +853,45 @@ export default function MatchSimulator({
                 <button
                   disabled={!userTossCall || isFlippingCoin}
                   onClick={handleFlipCoin}
-                  className={`w-full py-4 rounded-2xl font-bold text-xs uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${userTossCall && !isFlippingCoin
-                      ? "bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white cursor-pointer shadow-md hover:scale-[1.01]"
-                      : "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200 shadow-none"
-                    }`}
+                  className={`w-full py-4 rounded-xl font-black text-xs uppercase tracking-widest border-2 border-black flex items-center justify-center gap-2 ${
+                    userTossCall && !isFlippingCoin
+                      ? "nb-btn nb-btn-primary shadow-[4px_4px_0px_#000]"
+                      : "bg-zinc-200 text-zinc-400 cursor-not-allowed shadow-none"
+                  }`}
                 >
-                  <Coins className="w-4 h-4" /> {isFlippingCoin ? "Flipping Coin..." : "Spin Coin Toss"}
+                  <Coins className="w-4 h-4 stroke-[2.5]" /> {isFlippingCoin ? "Flipping Coin..." : "Spin Coin Toss"}
                 </button>
               </div>
             )}
 
             {/* Toss Outcome and Bat/Bowl Selection */}
             {coinResult && tossWinner && (
-              <div className="space-y-4 animate-in fade-in">
-                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900">
-                  <span className="text-[10px] font-bold uppercase text-amber-700 tracking-wider block">
+              <div className="space-y-4">
+                <div className="p-3 rounded-xl bg-yellow-100 border-2 border-black text-black shadow-[2px_2px_0px_#000]">
+                  <span className="text-[10px] font-black uppercase tracking-wider block">
                     Coin Outcome: {coinResult.toUpperCase()}
                   </span>
-                  <h3 className="text-base font-bold text-gray-900 mt-0.5">
+                  <h3 className="text-base font-black text-black mt-0.5">
                     {tossWinner === userTeam ? "🎉 You Won the Toss!" : `Opponent (${tossWinner}) Won the Toss`}
                   </h3>
                 </div>
 
-                {/* If user won, user selects Bat or Bowl */}
+                {/* If user won, choose bat or bowl */}
                 {tossWinner === userTeam && !tossDecision && (
                   <div className="space-y-2">
-                    <p className="text-xs font-bold text-gray-600 uppercase tracking-wider">
+                    <p className="text-xs font-black text-black uppercase tracking-wider">
                       Choose Your Strategy:
                     </p>
                     <div className="grid grid-cols-2 gap-3">
                       <button
                         onClick={() => handleUserChooseDecision("bat")}
-                        className="py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs uppercase tracking-widest shadow-md hover:scale-105 transition flex items-center justify-center gap-2"
+                        className="py-4 nb-btn nb-btn-cyan text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-[3px_3px_0px_#000]"
                       >
                         🏏 Bat First (Set Target)
                       </button>
                       <button
                         onClick={() => handleUserChooseDecision("bowl")}
-                        className="py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-bold text-xs uppercase tracking-widest shadow-md hover:scale-105 transition flex items-center justify-center gap-2"
+                        className="py-4 nb-btn nb-btn-primary text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-[3px_3px_0px_#000]"
                       >
                         ⚡ Bowl First (Chase)
                       </button>
@@ -931,15 +902,15 @@ export default function MatchSimulator({
                 {/* Toss Result Finalized */}
                 {tossDecision && (
                   <div className="space-y-4">
-                    <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs">
+                    <div className="p-4 rounded-xl bg-emerald-200 border-2 border-black text-black font-black text-xs shadow-[2px_2px_0px_#000]">
                       {tossDescription}
                     </div>
 
                     <button
                       onClick={handleStartMatchAfterToss}
-                      className="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl font-bold text-xs uppercase tracking-widest shadow-md hover:scale-[1.01] transition flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-4 nb-btn nb-btn-emerald text-xs uppercase tracking-widest shadow-[4px_4px_0px_#000] flex items-center justify-center gap-2"
                     >
-                      <Play className="w-4 h-4 fill-current" /> Take the Field (Start Match)
+                      <Play className="w-4 h-4 fill-black stroke-[2.5]" /> Take the Field (Start Match)
                     </button>
                   </div>
                 )}
@@ -970,24 +941,24 @@ export default function MatchSimulator({
       : null;
 
   return (
-    <div className="w-full max-w-4xl mx-auto space-y-4 animate-in fade-in text-left font-sans">
+    <div className="w-full max-w-4xl mx-auto space-y-4 text-left font-sans">
       {/* Top TV Broadcast Match Score Bug */}
-      <div className={`${glass} rounded-3xl p-5 sm:p-6 shadow-xl relative overflow-hidden`}>
-        <div className="flex items-center justify-between border-b border-black/[0.06] pb-3 mb-4">
+      <div className="nb-card p-5 sm:p-6 border-3 border-black shadow-[6px_6px_0px_#000] bg-white">
+        <div className="flex items-center justify-between border-b-2 border-black pb-3 mb-4">
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-100 border border-amber-300 px-2.5 py-0.5 rounded-full">
+            <span className="nb-badge nb-badge-yellow">
               ● LIVE • Innings {currentInningsNum} of 2
             </span>
-            <span className="text-xs font-semibold text-gray-500">{matchTitle}</span>
+            <span className="text-xs font-black text-zinc-700">{matchTitle}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setViewScorecardModal(true)}
-              className="text-[10px] font-bold text-gray-700 bg-black/[0.04] hover:bg-black/[0.08] border border-black/[0.06] px-3 py-1 rounded-full shadow-xs transition uppercase tracking-wider"
+              className="px-3 py-1 nb-btn nb-btn-white text-[10px] uppercase tracking-wider"
             >
               Full Scorecard
             </button>
-            <span className="text-xs font-semibold text-gray-400">{venue.split(",")[0]}</span>
+            <span className="text-xs font-bold text-zinc-500">{venue.split(",")[0]}</span>
           </div>
         </div>
 
@@ -995,7 +966,7 @@ export default function MatchSimulator({
         <div className="flex items-center justify-between gap-4">
           {/* Batting Team */}
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-13 h-13 rounded-2xl bg-white border border-black/[0.06] flex items-center justify-center p-2 shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-zinc-50 border-2 border-black flex items-center justify-center p-2 shadow-[2px_2px_0px_#000]">
               <img
                 src={teamLogos[activeInnings.battingTeam]}
                 className="w-full h-full object-contain"
@@ -1003,10 +974,10 @@ export default function MatchSimulator({
               />
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-bold text-gray-900 truncate leading-tight uppercase tracking-wider">
+              <h2 className="text-base sm:text-lg font-black text-black truncate leading-tight uppercase tracking-wider">
                 {activeInnings.battingTeam}
               </h2>
-              <p className="text-[10px] text-amber-700 font-bold uppercase tracking-wider">
+              <p className="text-[10px] text-zinc-800 font-black uppercase tracking-wider">
                 Batting {activeInnings.battingTeam === userTeam ? "(YOU)" : ""}
               </p>
             </div>
@@ -1014,25 +985,25 @@ export default function MatchSimulator({
 
           {/* Big Score Center */}
           <div className="text-center shrink-0">
-            <div className="text-[48px] sm:text-[62px] font-extrabold text-gray-900 tabular-nums leading-none tracking-tight">
+            <div className="text-[44px] sm:text-[58px] font-black text-black tabular-nums leading-none tracking-tight">
               {activeInnings.score}/{activeInnings.wickets}
             </div>
-            <div className="text-xs font-bold text-gray-400 mt-1 tabular-nums tracking-wider uppercase">
+            <div className="text-xs font-black text-zinc-600 mt-1 tabular-nums tracking-wider uppercase">
               ({activeInnings.overs}.{activeInnings.balls} / 20.0 ov)
             </div>
           </div>
 
-          {/* Bowling Team / Target */}
+          {/* Bowling Team */}
           <div className="flex items-center justify-end gap-3 min-w-0 text-right">
             <div className="min-w-0">
-              <h2 className="text-lg font-bold text-gray-900 truncate leading-tight uppercase tracking-wider">
+              <h2 className="text-base sm:text-lg font-black text-black truncate leading-tight uppercase tracking-wider">
                 {activeInnings.bowlingTeam}
               </h2>
-              <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">
+              <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">
                 Bowling {activeInnings.bowlingTeam === userTeam ? "(YOU)" : ""}
               </p>
             </div>
-            <div className="w-13 h-13 rounded-2xl bg-white border border-black/[0.06] flex items-center justify-center p-2 shadow-xs">
+            <div className="w-12 h-12 rounded-xl bg-zinc-50 border-2 border-black flex items-center justify-center p-2 shadow-[2px_2px_0px_#000]">
               <img
                 src={teamLogos[activeInnings.bowlingTeam]}
                 className="w-full h-full object-contain"
@@ -1043,54 +1014,52 @@ export default function MatchSimulator({
         </div>
 
         {/* Rates & Target Bar */}
-        <div className="flex items-center justify-between mt-4 pt-3 border-t border-black/[0.06] text-xs font-semibold tracking-wider">
-          <span className="text-gray-500">
-            CRR: <span className="text-gray-900 tabular-nums font-bold">{currentRunRate}</span>
+        <div className="flex items-center justify-between mt-4 pt-3 border-t-2 border-black text-xs font-bold tracking-wider">
+          <span className="text-zinc-700">
+            CRR: <span className="text-black tabular-nums font-black">{currentRunRate}</span>
           </span>
           {activeInnings.target && (
-            <span className="text-amber-800 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full text-[11px] font-bold uppercase">
-              Target: {activeInnings.target} (Need{" "}
-              {Math.max(0, activeInnings.target - activeInnings.score)} off{" "}
-              {Math.max(0, 120 - (activeInnings.overs * 6 + activeInnings.balls))} balls)
+            <span className="nb-badge nb-badge-yellow">
+              Target: {activeInnings.target} (Need {Math.max(0, activeInnings.target - activeInnings.score)} off {Math.max(0, 120 - (activeInnings.overs * 6 + activeInnings.balls))} balls)
             </span>
           )}
           {requiredRate && (
-            <span className="text-red-600">
-              RRR: <span className="tabular-nums font-bold">{requiredRate}</span>
+            <span className="text-red-700">
+              RRR: <span className="tabular-nums font-black">{requiredRate}</span>
             </span>
           )}
         </div>
 
         {/* Win Predictor TV Momentum Bar */}
-        <div className="mt-3 pt-3 border-t border-black/[0.06] space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider">
-            <div className="flex items-center gap-1.5 text-gray-900">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: teamColors[activeInnings.battingTeam] || "#f59e0b" }} />
+        <div className="mt-3 pt-3 border-t-2 border-black space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider">
+            <div className="flex items-center gap-1.5 text-black">
+              <span className="w-2.5 h-2.5 rounded-full border border-black" style={{ backgroundColor: teamColors[activeInnings.battingTeam] || "#facc15" }} />
               <span className="truncate max-w-[110px] sm:max-w-none">{activeInnings.battingTeam}</span>
-              <span className="text-amber-700 font-extrabold">{winProbability.batWinPct}%</span>
+              <span className="font-black">{winProbability.batWinPct}%</span>
             </div>
-            <span className="text-[9px] font-bold text-gray-400 tracking-widest uppercase">
+            <span className="text-[9px] font-black text-zinc-500 tracking-widest uppercase">
               Win Predictor
             </span>
-            <div className="flex items-center gap-1.5 text-gray-900">
-              <span className="text-blue-700 font-extrabold">{winProbability.bowlWinPct}%</span>
+            <div className="flex items-center gap-1.5 text-black">
+              <span className="font-black">{winProbability.bowlWinPct}%</span>
               <span className="truncate max-w-[110px] sm:max-w-none">{activeInnings.bowlingTeam}</span>
-              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: teamColors[activeInnings.bowlingTeam] || "#6366f1" }} />
+              <span className="w-2.5 h-2.5 rounded-full border border-black" style={{ backgroundColor: teamColors[activeInnings.bowlingTeam] || "#38bdf8" }} />
             </div>
           </div>
-          <div className="w-full h-2.5 rounded-full bg-gray-200 overflow-hidden flex shadow-inner">
+          <div className="w-full h-3 rounded-md bg-zinc-200 border-2 border-black overflow-hidden flex shadow-[1px_1px_0px_#000]">
             <div
-              className="h-full transition-all duration-500 rounded-l-full"
+              className="h-full transition-all duration-300"
               style={{
                 width: `${winProbability.batWinPct}%`,
-                backgroundColor: teamColors[activeInnings.battingTeam] || "#f59e0b",
+                backgroundColor: teamColors[activeInnings.battingTeam] || "#facc15",
               }}
             />
             <div
-              className="h-full transition-all duration-500 rounded-r-full"
+              className="h-full transition-all duration-300"
               style={{
                 width: `${winProbability.bowlWinPct}%`,
-                backgroundColor: teamColors[activeInnings.bowlingTeam] || "#6366f1",
+                backgroundColor: teamColors[activeInnings.bowlingTeam] || "#38bdf8",
               }}
             />
           </div>
@@ -1099,20 +1068,21 @@ export default function MatchSimulator({
 
       {/* Broadcast Big Moment Alert Banner */}
       {lastBigEvent && (
-        <div className="w-full animate-event-pop">
+        <div className="w-full">
           <div
-            className={`p-3.5 rounded-2xl border text-center shadow-md flex items-center justify-between px-6 ${lastBigEvent.type === "six"
-                ? "bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 text-amber-950 border-amber-300 font-extrabold shadow-amber-500/20"
+            className={`p-3.5 rounded-xl border-2.5 border-black text-center shadow-[4px_4px_0px_#000] flex items-center justify-between px-6 ${
+              lastBigEvent.type === "six"
+                ? "bg-yellow-300 text-black font-black"
                 : lastBigEvent.type === "four"
-                  ? "bg-gradient-to-r from-blue-500 to-indigo-600 text-white border-blue-400 font-bold shadow-blue-500/20"
-                  : "bg-gradient-to-r from-red-500 to-rose-600 text-white border-red-400 font-bold shadow-red-500/20"
-              }`}
+                  ? "bg-cyan-200 text-black font-black"
+                  : "bg-red-400 text-white font-black"
+            }`}
           >
-            <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider flex items-center gap-2">
+            <span className="text-xs sm:text-sm font-black uppercase tracking-wider flex items-center gap-2">
               {lastBigEvent.type === "six" ? "💥" : lastBigEvent.type === "four" ? "⚡" : "🔴"} {lastBigEvent.text}
             </span>
             {lastBigEvent.subText && (
-              <span className="text-[10px] sm:text-xs uppercase font-bold opacity-90">
+              <span className="text-[10px] sm:text-xs uppercase font-black opacity-90">
                 {lastBigEvent.subText}
               </span>
             )}
@@ -1123,98 +1093,90 @@ export default function MatchSimulator({
       {/* Center Stage: On-Field Batsmen & Bowler Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* On-Strike Batter */}
-        <div className="liquid-glass-amber rounded-2xl p-4 text-left border border-amber-300 shadow-sm">
+        <div className="nb-card nb-card-yellow p-4 text-left border-2.5 border-black shadow-[3.5px_3.5px_0px_#000]">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-amber-500" /> Striker
+            <span className="nb-badge bg-black text-white text-[9px] border-white">
+              Striker *
             </span>
-            <span className="text-[10px] font-bold text-amber-700">
+            <span className="text-[10px] font-black text-black">
               ★ {striker?.player.rating || 80}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <h3 className="text-base font-bold text-gray-900 truncate">
-              {striker?.player.name} *
+            <h3 className="text-base font-black text-black truncate">
+              {striker?.player.name}
             </h3>
             {striker?.isImpactSub && (
-              <span className="text-[8px] font-bold text-purple-800 bg-purple-100 border border-purple-300 px-1.5 rounded">
+              <span className="nb-badge nb-badge-purple text-[8px]">
                 ⚡ IMPACT
               </span>
             )}
           </div>
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-amber-200">
-            <span className="text-2xl font-extrabold text-amber-900 tabular-nums">
-              {striker?.runs} <span className="text-xs text-amber-700 font-normal">({striker?.balls})</span>
+          <div className="flex items-center justify-between mt-2 pt-2 border-t-2 border-black/20">
+            <span className="text-2xl font-black text-black tabular-nums">
+              {striker?.runs} <span className="text-xs text-zinc-700 font-bold">({striker?.balls})</span>
             </span>
-            <span className="text-[10px] text-amber-800 font-medium">
+            <span className="text-[10px] text-zinc-800 font-bold">
               4s: {striker?.fours} | 6s: {striker?.sixes}
             </span>
           </div>
         </div>
 
         {/* Non-Striker Batter */}
-        <div className={`${glass} rounded-2xl p-4 text-left`}>
+        <div className="nb-card p-4 text-left border-2.5 border-black shadow-[3.5px_3.5px_0px_#000] bg-white">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[9px] font-semibold uppercase tracking-wider text-gray-400">
+            <span className="nb-badge bg-zinc-200 text-black text-[9px]">
               Non-Striker
             </span>
-            <span className="text-[10px] font-semibold text-gray-400">
+            <span className="text-[10px] font-bold text-zinc-600">
               ★ {nonStriker?.player.rating || 80}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <h3 className="text-base font-semibold text-gray-800 truncate">
+            <h3 className="text-base font-black text-black truncate">
               {nonStriker?.player.name}
             </h3>
             {nonStriker?.isImpactSub && (
-              <span className="text-[8px] font-bold text-purple-800 bg-purple-100 border border-purple-300 px-1.5 rounded">
+              <span className="nb-badge nb-badge-purple text-[8px]">
                 ⚡ IMPACT
               </span>
             )}
           </div>
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-black/[0.06]">
-            <span className="text-2xl font-bold text-gray-800 tabular-nums">
-              {nonStriker?.runs} <span className="text-xs text-gray-400 font-normal">({nonStriker?.balls})</span>
+          <div className="flex items-center justify-between mt-2 pt-2 border-t-2 border-zinc-200">
+            <span className="text-2xl font-black text-black tabular-nums">
+              {nonStriker?.runs} <span className="text-xs text-zinc-600 font-bold">({nonStriker?.balls})</span>
             </span>
-            <span className="text-[10px] text-gray-400 font-medium">
+            <span className="text-[10px] text-zinc-600 font-bold">
               4s: {nonStriker?.fours} | 6s: {nonStriker?.sixes}
             </span>
           </div>
         </div>
 
         {/* Current Bowler */}
-        <div className="liquid-glass-cyan rounded-2xl p-4 text-left border border-cyan-300 shadow-sm">
+        <div className="nb-card nb-card-cyan p-4 text-left border-2.5 border-black shadow-[3.5px_3.5px_0px_#000]">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-cyan-800 flex items-center gap-1">
+            <span className="nb-badge bg-black text-white text-[9px] border-white">
               Current Bowler
-              {isUserBowling && (
-                <button
-                  onClick={() => setShowNextBowlerModal(true)}
-                  className="text-[9px] text-cyan-900 underline font-bold ml-1"
-                >
-                  Change
-                </button>
-              )}
             </span>
-            <span className="text-[10px] font-bold text-cyan-700">
+            <span className="text-[10px] font-black text-black">
               ★ {bowler?.player.rating || 80}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <h3 className="text-base font-bold text-gray-900 truncate">
+            <h3 className="text-base font-black text-black truncate">
               {bowler?.player.name}
             </h3>
             {bowler?.isImpactSub && (
-              <span className="text-[8px] font-bold text-purple-800 bg-purple-100 border border-purple-300 px-1.5 rounded">
+              <span className="nb-badge nb-badge-purple text-[8px]">
                 ⚡ IMPACT
               </span>
             )}
           </div>
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-cyan-200">
-            <span className="text-2xl font-extrabold text-cyan-900 tabular-nums">
+          <div className="flex items-center justify-between mt-2 pt-2 border-t-2 border-black/20">
+            <span className="text-2xl font-black text-black tabular-nums">
               {bowler?.wickets}-{bowler?.runsConceded}
             </span>
-            <span className="text-[10px] text-cyan-800 tabular-nums font-medium">
+            <span className="text-[10px] text-black font-black tabular-nums">
               {bowler?.overs}.{bowler?.ballsInCurrentOver} ov (Max 4)
             </span>
           </div>
@@ -1222,8 +1184,8 @@ export default function MatchSimulator({
       </div>
 
       {/* Over Timeline Balls */}
-      <div className={`${glass} rounded-2xl p-3.5 flex items-center justify-between`}>
-        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+      <div className="nb-card p-3.5 flex items-center justify-between border-2 border-black shadow-[3px_3px_0px_#000] bg-white">
+        <span className="text-[10px] font-black uppercase tracking-wider text-zinc-700">
           This Over:
         </span>
         <div className="flex items-center gap-2">
@@ -1236,91 +1198,91 @@ export default function MatchSimulator({
               return (
                 <div
                   key={i}
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shadow-xs ${isW
-                      ? "bg-red-500 text-white animate-bounce shadow-red-500/40"
+                  className={`w-7 h-7 rounded-lg border-1.5 border-black flex items-center justify-center text-[11px] font-black shadow-[1.5px_1.5px_0px_#000] ${
+                    isW
+                      ? "bg-red-400 text-white"
                       : isSix
-                        ? "bg-purple-600 text-white shadow-purple-500/40"
+                        ? "bg-purple-300 text-black"
                         : isFour
-                          ? "bg-blue-500 text-white shadow-blue-500/40"
+                          ? "bg-blue-300 text-black"
                           : isDot
-                            ? "bg-gray-100 text-gray-500 border border-gray-200"
-                            : "bg-amber-400 text-amber-950 font-bold"
-                    }`}
+                            ? "bg-zinc-100 text-zinc-700"
+                            : "bg-yellow-300 text-black font-black"
+                  }`}
                 >
                   {b}
                 </div>
               );
             })
           ) : (
-            <span className="text-xs text-gray-400 italic">New over starting...</span>
+            <span className="text-xs text-zinc-500 font-bold italic">New over starting...</span>
           )}
         </div>
       </div>
 
       {/* TACTICAL CONTROLS & IMPACT PLAYER LAUNCHER */}
-      <div className={`${glass} rounded-3xl p-4 sm:p-5 space-y-3`}>
-        <div className="flex items-center justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-600 flex items-center gap-1">
-            {isUserBatting ? "Batting Intent (You Batting):" : "Bowling Delivery & Length (You Bowling):"}
+      <div className="nb-card p-4 sm:p-5 space-y-3 border-2.5 border-black shadow-[4px_4px_0px_#000] bg-white">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <span className="text-[10px] font-black uppercase tracking-wider text-black">
+            {isUserBatting ? "Batting Intent (You Batting):" : "Bowling Tactic (You Bowling):"}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {isUserBowling && (
               <button
                 onClick={() => setShowNextBowlerModal(true)}
-                className="text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1 rounded-full transition flex items-center gap-1 uppercase tracking-wider"
+                className="px-2.5 py-1 nb-btn nb-btn-cyan text-[10px] uppercase"
               >
                 Change Bowler
               </button>
             )}
 
-            {/* Impact Player Launcher Button */}
             <button
               onClick={() => setShowImpactModal(true)}
-              className={`text-[10px] font-bold px-3 py-1 rounded-full transition flex items-center gap-1 border shadow-xs uppercase tracking-wider ${impactPlayerUsed
-                  ? "text-gray-400 bg-gray-100 border-gray-200 cursor-not-allowed"
-                  : "text-purple-800 bg-purple-100 hover:bg-purple-200 border-purple-300 ring-2 ring-purple-400/20 cursor-pointer"
-                }`}
+              className={`px-2.5 py-1 nb-btn text-[10px] uppercase ${
+                impactPlayerUsed
+                  ? "bg-zinc-200 text-zinc-500 border-zinc-400 cursor-not-allowed"
+                  : "nb-btn-purple bg-purple-200 text-black"
+              }`}
             >
-              <Zap className="w-3 h-3 text-purple-600" />
-              ⚡ Impact Player ({impactPlayerUsed ? "Activated" : "Available"})
+              <Zap className="w-3 h-3 stroke-[2.5]" />
+              ⚡ Impact Player ({impactPlayerUsed ? "Used" : "Available"})
             </button>
 
             <button
               onClick={() => setShowTimeoutModal(true)}
-              className="text-[10px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 px-3 py-1 rounded-full transition uppercase tracking-wider"
+              className="px-2.5 py-1 nb-btn nb-btn-yellow text-[10px] uppercase"
             >
               Strategic Timeout
             </button>
           </div>
         </div>
 
-        {/* Tactics Grid: Batting vs Bowling */}
+        {/* Tactics Grid */}
         {isUserBatting ? (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(
               [
-                { id: "defend", label: "Defend", icon: Shield, color: "text-emerald-600", desc: "Low Risk" },
-                { id: "rotate", label: "Rotate Strike", icon: RotateCcw, color: "text-blue-600", desc: "Balanced" },
-                { id: "attack", label: "Attack", icon: Zap, color: "text-amber-600", desc: "Boundaries" },
-                { id: "sixes", label: "Smash 6s", icon: Flame, color: "text-red-600", desc: "Max Risk" },
+                { id: "defend", label: "Defend", icon: Shield, desc: "Low Risk" },
+                { id: "rotate", label: "Rotate Strike", icon: RotateCcw, desc: "Balanced" },
+                { id: "attack", label: "Attack", icon: Zap, desc: "Boundaries" },
+                { id: "sixes", label: "Smash 6s", icon: Flame, desc: "Max Risk" },
               ] as const
-            ).map(({ id, label, icon: Icon, color, desc }) => (
+            ).map(({ id, label, icon: Icon, desc }) => (
               <button
                 key={id}
                 onClick={() => {
                   soundEngine.playPopSound(500);
                   setAggression(id);
                 }}
-                className={`p-2.5 rounded-2xl border transition-all text-left active:scale-95 ${aggression === id
-                    ? "bg-amber-50 text-gray-900 border-amber-400 shadow-sm scale-[1.01]"
-                    : "bg-white border-black/[0.06] text-gray-700 hover:bg-black/[0.01]"
-                  }`}
+                className={`p-2.5 rounded-lg border-2 border-black transition-all text-left ${
+                  aggression === id
+                    ? "bg-yellow-300 text-black shadow-[3px_3px_0px_#000] translate-x-[-1px] translate-y-[-1px]"
+                    : "bg-white text-zinc-800 hover:bg-zinc-100 shadow-[1.5px_1.5px_0px_#000]"
+                }`}
               >
-                <div className="mb-1"><Icon className={`w-4 h-4 ${aggression === id ? "text-amber-600" : color}`} /></div>
-                <div className="text-[11px] font-bold truncate leading-tight uppercase tracking-wider">{label}</div>
-                <div className={`text-[9px] ${aggression === id ? "text-amber-800 font-semibold" : "text-gray-400"}`}>
-                  {desc}
-                </div>
+                <div className="mb-1"><Icon className="w-4 h-4 stroke-[2.5]" /></div>
+                <div className="text-[11px] font-black truncate leading-tight uppercase tracking-wider">{label}</div>
+                <div className="text-[9px] font-bold text-zinc-700">{desc}</div>
               </button>
             ))}
           </div>
@@ -1328,62 +1290,62 @@ export default function MatchSimulator({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(
               [
-                { id: "good_length", label: "Good Length", icon: Shield, color: "text-blue-600", desc: "Tight Line & Dots" },
-                { id: "bouncer", label: "Bouncer", icon: Flame, color: "text-orange-600", desc: "Short / Top Edge" },
-                { id: "yorker", label: "Yorker", icon: Zap, color: "text-red-600", desc: "Toe-Crusher" },
-                { id: "slower_ball", label: "Slower Ball", icon: RotateCcw, color: "text-purple-600", desc: "Knuckle / Deception" },
+                { id: "good_length", label: "Good Length", icon: Shield, desc: "Tight Line & Dots" },
+                { id: "bouncer", label: "Bouncer", icon: Flame, desc: "Short / Top Edge" },
+                { id: "yorker", label: "Yorker", icon: Zap, desc: "Toe-Crusher" },
+                { id: "slower_ball", label: "Slower Ball", icon: RotateCcw, desc: "Knuckle / Deception" },
               ] as const
-            ).map(({ id, label, icon: Icon, color, desc }) => (
+            ).map(({ id, label, icon: Icon, desc }) => (
               <button
                 key={id}
                 onClick={() => {
                   soundEngine.playPopSound(500);
                   setBowlingTactic(id);
                 }}
-                className={`p-2.5 rounded-2xl border transition-all text-left active:scale-95 ${bowlingTactic === id
-                    ? "bg-blue-50 text-gray-900 border-blue-400 shadow-sm scale-[1.01]"
-                    : "bg-white border-black/[0.06] text-gray-700 hover:bg-black/[0.01]"
-                  }`}
+                className={`p-2.5 rounded-lg border-2 border-black transition-all text-left ${
+                  bowlingTactic === id
+                    ? "bg-cyan-200 text-black shadow-[3px_3px_0px_#000] translate-x-[-1px] translate-y-[-1px]"
+                    : "bg-white text-zinc-800 hover:bg-zinc-100 shadow-[1.5px_1.5px_0px_#000]"
+                }`}
               >
-                <div className="mb-1"><Icon className={`w-4 h-4 ${bowlingTactic === id ? "text-blue-600" : color}`} /></div>
-                <div className="text-[11px] font-bold truncate leading-tight uppercase tracking-wider">{label}</div>
-                <div className={`text-[9px] ${bowlingTactic === id ? "text-blue-800 font-semibold" : "text-gray-400"}`}>
-                  {desc}
-                </div>
+                <div className="mb-1"><Icon className="w-4 h-4 stroke-[2.5]" /></div>
+                <div className="text-[11px] font-black truncate leading-tight uppercase tracking-wider">{label}</div>
+                <div className="text-[9px] font-bold text-zinc-700">{desc}</div>
               </button>
             ))}
           </div>
         )}
 
         {/* Action Simulation Execution Buttons */}
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 pt-2 border-t border-black/[0.06]">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 pt-2 border-t-2 border-black">
           <button
             disabled={activeInnings.isCompleted}
             onClick={handleNextBall}
-            className="py-3 sm:py-3.5 px-3 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white rounded-2xl font-bold text-xs uppercase tracking-widest shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 sm:flex-1"
+            className="py-3 px-3 nb-btn nb-btn-primary text-xs uppercase tracking-widest sm:flex-1 shadow-[3px_3px_0px_#000]"
           >
-            <Play className="w-4 h-4 fill-current" /> Next Ball
+            <Play className="w-4 h-4 mr-1 fill-black stroke-[2.5]" /> Next Ball
           </button>
           <button
             onClick={() => setAutoPlay(!autoPlay)}
-            className={`py-3 sm:py-3.5 px-3 rounded-2xl text-xs font-bold uppercase tracking-wider border transition flex items-center justify-center gap-1.5 active:scale-95 ${autoPlay
-                ? "bg-red-600 text-white border-red-500 shadow-sm"
-                : "bg-black/[0.04] text-gray-700 border-black/[0.06] hover:bg-black/[0.08]"
-              }`}
+            className={`py-3 px-3 nb-btn text-xs uppercase tracking-wider ${
+              autoPlay
+                ? "nb-btn-danger shadow-[3px_3px_0px_#000]"
+                : "nb-btn-white shadow-[2px_2px_0px_#000]"
+            }`}
           >
-            <FastForward className="w-4 h-4" /> {autoPlay ? "Pause Auto" : "Auto-Play"}
+            <FastForward className="w-4 h-4 mr-1 stroke-[2.5]" /> {autoPlay ? "Pause Auto" : "Auto-Play"}
           </button>
           <button
             disabled={activeInnings.isCompleted}
             onClick={handleSimOver}
-            className="py-3 sm:py-3.5 px-3 bg-black/[0.04] hover:bg-black/[0.08] border border-black/[0.06] text-gray-700 rounded-2xl text-xs font-bold uppercase tracking-wider transition active:scale-95"
+            className="py-3 px-3 nb-btn nb-btn-white text-xs uppercase tracking-wider shadow-[2px_2px_0px_#000]"
           >
             Sim Over
           </button>
           <button
             disabled={activeInnings.isCompleted}
             onClick={handleOpenBowlingPlannerOrSim}
-            className="py-3 sm:py-3.5 px-3 bg-gray-900 hover:bg-gray-800 text-white rounded-2xl text-xs font-bold uppercase tracking-wider transition active:scale-95 shadow-sm"
+            className="py-3 px-3 nb-btn nb-btn-black text-xs uppercase tracking-wider shadow-[3px_3px_0px_#525252]"
           >
             Sim Innings
           </button>
@@ -1391,24 +1353,25 @@ export default function MatchSimulator({
       </div>
 
       {/* Live Ball-by-Ball Commentary Stream */}
-      <div className={`${glass} rounded-3xl p-5 text-left space-y-3`}>
-        <div className="flex items-center justify-between border-b border-black/[0.06] pb-2">
-          <span className="text-xs font-bold text-gray-900 flex items-center gap-1.5 uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+      <div className="nb-card p-5 text-left space-y-3 border-2.5 border-black shadow-[4px_4px_0px_#000] bg-white">
+        <div className="flex items-center justify-between border-b-2 border-black pb-2">
+          <span className="text-xs font-black text-black flex items-center gap-1.5 uppercase tracking-wider">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-black" />
             Live Commentary
           </span>
-          <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-widest">
+          <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">
             {matchTitle}
           </span>
         </div>
-        <div className="space-y-2 max-h-48 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
           {activeInnings.recentCommentary.map((c, i) => (
             <div
               key={i}
-              className={`p-2.5 rounded-xl text-xs leading-relaxed ${i === 0
-                  ? "bg-amber-50 border border-amber-200 text-amber-900 font-semibold shadow-xs"
-                  : "bg-black/[0.02] text-gray-700 border border-black/[0.04]"
-                }`}
+              className={`p-2.5 rounded-lg text-xs font-bold leading-relaxed border-2 border-black ${
+                i === 0
+                  ? "bg-yellow-200 text-black shadow-[2px_2px_0px_#000]"
+                  : "bg-zinc-50 text-zinc-800"
+              }`}
             >
               {c}
             </div>
@@ -1416,25 +1379,23 @@ export default function MatchSimulator({
         </div>
       </div>
 
-      {/* -------------------------------------------------------------
-          MODAL: TACTICAL BOWLING STRATEGY & OVER ASSIGNMENTS
-         ------------------------------------------------------------- */}
+      {/* MODAL: TACTICAL BOWLING PLANNER */}
       {showBowlingPlannerModal && activeInnings && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-md px-3 sm:px-4 py-4 sm:py-8 overflow-y-auto font-sans">
-          <div className="liquid-glass rounded-3xl p-5 sm:p-6 max-w-3xl w-full text-left space-y-4 shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 text-gray-900 max-h-[92vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-3 sm:px-4 py-4 sm:py-8 overflow-y-auto font-sans">
+          <div className="nb-card p-5 sm:p-6 max-w-3xl w-full text-left space-y-4 shadow-[8px_8px_0px_#000] border-3 border-black bg-[#faf9f5] max-h-[92vh] overflow-y-auto">
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-black/[0.06] pb-3">
+            <div className="flex items-center justify-between border-b-2 border-black pb-3">
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 block">
+                <span className="nb-badge nb-badge-cyan mb-1 inline-block">
                   Bowling Strategy
                 </span>
-                <h3 className="text-base sm:text-lg font-extrabold text-gray-900">
+                <h3 className="text-base sm:text-lg font-black text-black uppercase">
                   {activeInnings.bowlingTeam} Overs Plan
                 </h3>
               </div>
               <button
                 onClick={() => setShowBowlingPlannerModal(false)}
-                className="w-8 h-8 rounded-full bg-black/[0.05] hover:bg-black/[0.1] flex items-center justify-center text-gray-500 hover:text-gray-900 transition text-xs font-bold"
+                className="w-8 h-8 rounded-lg bg-white border-2 border-black flex items-center justify-center text-black font-black text-xs hover:bg-red-200 transition shadow-[1.5px_1.5px_0px_#000]"
               >
                 ✕
               </button>
@@ -1442,14 +1403,15 @@ export default function MatchSimulator({
 
             {/* Presets */}
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-bold text-gray-500 mr-1">Presets:</span>
+              <span className="text-xs font-black text-black mr-1">Presets:</span>
               <button
                 type="button"
                 onClick={() => handleApplyPreset("balanced")}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95 ${bowlingPreset === "balanced"
-                    ? "bg-gray-900 text-white border-gray-900 shadow-xs"
-                    : "bg-white border-black/[0.08] text-gray-700 hover:bg-gray-50"
-                  }`}
+                className={`px-3 py-1.5 rounded-lg border-2 border-black text-xs font-black uppercase transition ${
+                  bowlingPreset === "balanced"
+                    ? "bg-yellow-300 text-black shadow-[2px_2px_0px_#000]"
+                    : "bg-white text-black hover:bg-zinc-100"
+                }`}
               >
                 Balanced
               </button>
@@ -1457,10 +1419,11 @@ export default function MatchSimulator({
               <button
                 type="button"
                 onClick={() => handleApplyPreset("pace")}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95 ${bowlingPreset === "pace"
-                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                    : "bg-white border-black/[0.08] text-gray-700 hover:bg-gray-50"
-                  }`}
+                className={`px-3 py-1.5 rounded-lg border-2 border-black text-xs font-black uppercase transition ${
+                  bowlingPreset === "pace"
+                    ? "bg-cyan-200 text-black shadow-[2px_2px_0px_#000]"
+                    : "bg-white text-black hover:bg-zinc-100"
+                }`}
               >
                 Pace Heavy
               </button>
@@ -1468,18 +1431,19 @@ export default function MatchSimulator({
               <button
                 type="button"
                 onClick={() => handleApplyPreset("spin")}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition active:scale-95 ${bowlingPreset === "spin"
-                    ? "bg-purple-600 text-white border-purple-600 shadow-xs"
-                    : "bg-white border-black/[0.08] text-gray-700 hover:bg-gray-50"
-                  }`}
+                className={`px-3 py-1.5 rounded-lg border-2 border-black text-xs font-black uppercase transition ${
+                  bowlingPreset === "spin"
+                    ? "bg-purple-200 text-black shadow-[2px_2px_0px_#000]"
+                    : "bg-white text-black hover:bg-zinc-100"
+                }`}
               >
                 Spin Heavy
               </button>
             </div>
 
             {/* Live Quota Bar */}
-            <div className="p-3 rounded-2xl bg-gray-50/80 border border-black/[0.06] space-y-1.5">
-              <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+            <div className="p-3 rounded-xl bg-white border-2 border-black shadow-[2px_2px_0px_#000] space-y-1.5">
+              <div className="text-[10px] font-black text-zinc-600 uppercase tracking-wider">
                 Bowler Quota (Max 4 overs)
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -1491,15 +1455,16 @@ export default function MatchSimulator({
                   return (
                     <span
                       key={bIdx}
-                      className={`px-2.5 py-1 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition ${isOver
-                          ? "bg-red-50 border-red-300 text-red-700"
+                      className={`px-2.5 py-1 rounded-lg text-xs font-black border-1.5 border-black flex items-center gap-1.5 ${
+                        isOver
+                          ? "bg-red-200 text-black"
                           : isFull
-                            ? "bg-emerald-50 border-emerald-300 text-emerald-800"
-                            : "bg-white border-black/[0.06] text-gray-700"
-                        }`}
+                            ? "bg-emerald-200 text-black"
+                            : "bg-zinc-100 text-black"
+                      }`}
                     >
-                      <span className="font-bold">{bw.player.name}</span>
-                      <span className="font-mono text-[11px] opacity-75">{allocatedOvers}/4</span>
+                      <span>{bw.player.name}</span>
+                      <span className="font-mono text-[11px] font-black">{allocatedOvers}/4</span>
                     </span>
                   );
                 })}
@@ -1508,9 +1473,9 @@ export default function MatchSimulator({
 
             {/* 3 Match Phase Segments */}
             <div className="space-y-3">
-              {/* PHASE 1: POWERPLAY (OVERS 1-6) */}
+              {/* Powerplay */}
               <div className="space-y-1.5">
-                <div className="text-xs font-extrabold text-gray-800 uppercase tracking-wider px-1">
+                <div className="text-xs font-black text-black uppercase tracking-wider px-1">
                   Powerplay (Overs 1 – 6)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -1522,26 +1487,27 @@ export default function MatchSimulator({
                     return (
                       <div
                         key={overIdx}
-                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 shadow-xs ${isAlreadyBowled
-                            ? "bg-gray-100 border-gray-200 opacity-60 text-gray-500"
+                        className={`p-2 rounded-lg border-2 border-black flex items-center justify-between gap-2 shadow-[1.5px_1.5px_0px_#000] ${
+                          isAlreadyBowled
+                            ? "bg-zinc-200 opacity-60 text-zinc-600"
                             : isConsecutive
-                              ? "bg-red-50 border-red-300 text-red-900"
-                              : "bg-white border-black/[0.06]"
-                          }`}
+                              ? "bg-red-100 text-black"
+                              : "bg-white text-black"
+                        }`}
                       >
-                        <span className="text-xs font-bold text-gray-500 shrink-0 w-12">
+                        <span className="text-xs font-black text-black shrink-0 w-12">
                           Over {overIdx + 1}
                         </span>
 
                         {isAlreadyBowled ? (
-                          <span className="text-xs font-medium text-gray-500 truncate">
+                          <span className="text-xs font-bold text-zinc-600 truncate">
                             {activeInnings.bowlers[assignedBowlerIdx]?.player.name || "Completed"}
                           </span>
                         ) : (
                           <select
                             value={assignedBowlerIdx}
                             onChange={(e) => handleUpdateOverBowler(overIdx, Number(e.target.value))}
-                            className="flex-1 text-xs font-semibold bg-transparent text-gray-900 focus:outline-none cursor-pointer truncate"
+                            className="flex-1 text-xs font-black bg-transparent text-black focus:outline-none cursor-pointer truncate"
                           >
                             {activeInnings.bowlers.map((b, bIdx) => (
                               <option key={bIdx} value={bIdx}>
@@ -1556,9 +1522,9 @@ export default function MatchSimulator({
                 </div>
               </div>
 
-              {/* PHASE 2: MIDDLE OVERS (OVERS 7-15) */}
+              {/* Middle */}
               <div className="space-y-1.5">
-                <div className="text-xs font-extrabold text-gray-800 uppercase tracking-wider px-1">
+                <div className="text-xs font-black text-black uppercase tracking-wider px-1">
                   Middle Overs (Overs 7 – 15)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -1570,26 +1536,27 @@ export default function MatchSimulator({
                     return (
                       <div
                         key={overIdx}
-                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 shadow-xs ${isAlreadyBowled
-                            ? "bg-gray-100 border-gray-200 opacity-60 text-gray-500"
+                        className={`p-2 rounded-lg border-2 border-black flex items-center justify-between gap-2 shadow-[1.5px_1.5px_0px_#000] ${
+                          isAlreadyBowled
+                            ? "bg-zinc-200 opacity-60 text-zinc-600"
                             : isConsecutive
-                              ? "bg-red-50 border-red-300 text-red-900"
-                              : "bg-white border-black/[0.06]"
-                          }`}
+                              ? "bg-red-100 text-black"
+                              : "bg-white text-black"
+                        }`}
                       >
-                        <span className="text-xs font-bold text-gray-500 shrink-0 w-12">
+                        <span className="text-xs font-black text-black shrink-0 w-12">
                           Over {overIdx + 1}
                         </span>
 
                         {isAlreadyBowled ? (
-                          <span className="text-xs font-medium text-gray-500 truncate">
+                          <span className="text-xs font-bold text-zinc-600 truncate">
                             {activeInnings.bowlers[assignedBowlerIdx]?.player.name || "Completed"}
                           </span>
                         ) : (
                           <select
                             value={assignedBowlerIdx}
                             onChange={(e) => handleUpdateOverBowler(overIdx, Number(e.target.value))}
-                            className="flex-1 text-xs font-semibold bg-transparent text-gray-900 focus:outline-none cursor-pointer truncate"
+                            className="flex-1 text-xs font-black bg-transparent text-black focus:outline-none cursor-pointer truncate"
                           >
                             {activeInnings.bowlers.map((b, bIdx) => (
                               <option key={bIdx} value={bIdx}>
@@ -1604,9 +1571,9 @@ export default function MatchSimulator({
                 </div>
               </div>
 
-              {/* PHASE 3: DEATH OVERS (OVERS 16-20) */}
+              {/* Death */}
               <div className="space-y-1.5">
-                <div className="text-xs font-extrabold text-gray-800 uppercase tracking-wider px-1">
+                <div className="text-xs font-black text-black uppercase tracking-wider px-1">
                   Death Overs (Overs 16 – 20)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
@@ -1618,26 +1585,27 @@ export default function MatchSimulator({
                     return (
                       <div
                         key={overIdx}
-                        className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 shadow-xs ${isAlreadyBowled
-                            ? "bg-gray-100 border-gray-200 opacity-60 text-gray-500"
+                        className={`p-2 rounded-lg border-2 border-black flex items-center justify-between gap-2 shadow-[1.5px_1.5px_0px_#000] ${
+                          isAlreadyBowled
+                            ? "bg-zinc-200 opacity-60 text-zinc-600"
                             : isConsecutive
-                              ? "bg-red-50 border-red-300 text-red-900"
-                              : "bg-white border-black/[0.06]"
-                          }`}
+                              ? "bg-red-100 text-black"
+                              : "bg-white text-black"
+                        }`}
                       >
-                        <span className="text-xs font-bold text-gray-500 shrink-0 w-12">
+                        <span className="text-xs font-black text-black shrink-0 w-12">
                           Over {overIdx + 1}
                         </span>
 
                         {isAlreadyBowled ? (
-                          <span className="text-xs font-medium text-gray-500 truncate">
+                          <span className="text-xs font-bold text-zinc-600 truncate">
                             {activeInnings.bowlers[assignedBowlerIdx]?.player.name || "Completed"}
                           </span>
                         ) : (
                           <select
                             value={assignedBowlerIdx}
                             onChange={(e) => handleUpdateOverBowler(overIdx, Number(e.target.value))}
-                            className="flex-1 text-xs font-semibold bg-transparent text-gray-900 focus:outline-none cursor-pointer truncate"
+                            className="flex-1 text-xs font-black bg-transparent text-black focus:outline-none cursor-pointer truncate"
                           >
                             {activeInnings.bowlers.map((b, bIdx) => (
                               <option key={bIdx} value={bIdx}>
@@ -1653,19 +1621,19 @@ export default function MatchSimulator({
               </div>
             </div>
 
-            {/* Modal Execution Buttons */}
-            <div className="flex items-center justify-end gap-3 pt-3 border-t border-black/[0.06]">
+            {/* Modal Buttons */}
+            <div className="flex items-center justify-end gap-3 pt-3 border-t-2 border-black">
               <button
                 type="button"
                 onClick={() => setShowBowlingPlannerModal(false)}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-gray-500 hover:text-gray-800 transition"
+                className="px-4 py-2.5 nb-btn nb-btn-white text-xs uppercase"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleExecutePlannedSimulation}
-                className="px-6 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs uppercase tracking-wider shadow-sm active:scale-95 transition"
+                className="px-6 py-2.5 nb-btn nb-btn-primary text-xs uppercase tracking-wider"
               >
                 Simulate Innings
               </button>
@@ -1674,53 +1642,51 @@ export default function MatchSimulator({
         </div>
       )}
 
-      {/* -------------------------------------------------------------
-          MODAL: IMPACT PLAYER ACTIVATION (BCCI RULES)
-         ------------------------------------------------------------- */}
+      {/* MODAL: IMPACT PLAYER ACTIVATION */}
       {showImpactModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md px-4 py-8 overflow-y-auto font-sans">
-          <div className="liquid-glass rounded-3xl p-6 max-w-xl w-full text-left space-y-4 shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 text-gray-900">
-            <div className="flex items-center justify-between border-b border-black/[0.06] pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-8 overflow-y-auto font-sans">
+          <div className="nb-card p-6 max-w-xl w-full text-left space-y-4 shadow-[8px_8px_0px_#000] border-3 border-black bg-[#faf9f5]">
+            <div className="flex items-center justify-between border-b-2 border-black pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-xl bg-purple-100 border border-purple-300 flex items-center justify-center text-purple-700 font-bold shadow-xs">
+                <div className="w-9 h-9 rounded-lg bg-purple-300 border-2 border-black flex items-center justify-center text-black font-black shadow-[1.5px_1.5px_0px_#000]">
                   ⚡
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-gray-900 uppercase tracking-tight">
+                  <h3 className="text-base font-black text-black uppercase">
                     BCCI Official Impact Player Substitution
                   </h3>
-                  <p className="text-xs text-gray-500">
-                    Replace 1 player in your active lineup with a nominated substitute.
+                  <p className="text-xs text-zinc-600 font-bold">
+                    Replace 1 player in your active lineup with a nominated sub.
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setShowImpactModal(false)}
-                className="w-7 h-7 rounded-full bg-black/[0.05] hover:bg-black/[0.1] flex items-center justify-center text-gray-500 hover:text-gray-900 transition text-xs font-bold"
+                className="w-8 h-8 rounded-lg bg-white border-2 border-black flex items-center justify-center text-black font-black text-xs hover:bg-red-200 transition shadow-[1.5px_1.5px_0px_#000]"
               >
                 ✕
               </button>
             </div>
 
             {/* Rule Banner */}
-            <div className="p-3 rounded-2xl bg-purple-50 border border-purple-200 text-xs text-purple-900 space-y-1">
-              <div className="font-bold flex items-center gap-1 text-purple-800 uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+            <div className="p-3 rounded-xl bg-purple-100 border-2 border-black text-xs text-black space-y-1 shadow-[2px_2px_0px_#000]">
+              <div className="font-black flex items-center gap-1 uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 stroke-[2.5]" />
                 Real IPL Impact Rule:
               </div>
-              <p className="text-[11px] text-purple-800/80 leading-tight">
+              <p className="text-[11px] font-bold leading-tight">
                 • 1 substitution per team per match. Replaced player cannot return.
                 <br />
                 • If Starting XI had 4 Overseas players, you can only bring in an Indian substitute.
                 <br />
-                • Replaced player stats stay permanently on scorecard. An incoming bowler gets full 4 overs.
+                • Incoming bowler gets full quota of 4 overs.
               </p>
             </div>
 
-            {/* Step 1: Select Incoming Substitute */}
+            {/* Step 1 */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-purple-900 mb-2">
-                1. Select Incoming Impact Substitute (from 4 Nominated):
+              <label className="block text-xs font-black uppercase tracking-wider text-black mb-2">
+                1. Select Incoming Impact Substitute:
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {userNominatedSubs.map((sub) => {
@@ -1734,32 +1700,28 @@ export default function MatchSimulator({
                         soundEngine.playPopSound(600);
                         setSelectedImpactPlayer(sub);
                       }}
-                      className={`p-3 rounded-2xl border text-left transition-all flex items-center justify-between ${isSelected
-                          ? "bg-purple-600 text-white border-purple-600 shadow-md scale-[1.02]"
+                      className={`p-3 rounded-lg border-2 border-black text-left transition-all flex items-center justify-between ${
+                        isSelected
+                          ? "bg-purple-300 text-black shadow-[3px_3px_0px_#000]"
                           : check.allowed
-                            ? "bg-white border-purple-200 hover:border-purple-400 text-gray-900 shadow-xs"
-                            : "bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed opacity-60"
-                        }`}
+                            ? "bg-white hover:bg-purple-50 text-black shadow-[2px_2px_0px_#000]"
+                            : "bg-zinc-200 text-zinc-400 cursor-not-allowed opacity-50"
+                      }`}
                     >
                       <div className="min-w-0 pr-2">
                         <div className="flex items-center gap-1">
-                          <span className="font-bold text-xs uppercase truncate">{sub.name}</span>
+                          <span className="font-black text-xs uppercase truncate">{sub.name}</span>
                           {sub.overseas && (
-                            <span className="text-[8px] font-bold bg-blue-100 text-blue-800 border border-blue-300 px-1 rounded">
+                            <span className="text-[8px] font-black bg-cyan-200 border border-black px-1 rounded">
                               OS
                             </span>
                           )}
                         </div>
-                        <span className={`text-[10px] ${isSelected ? "text-purple-100" : "text-gray-400"}`}>
+                        <span className="text-[10px] text-zinc-600 font-bold">
                           {sub.role}
                         </span>
-                        {!check.allowed && (
-                          <span className="text-[8px] text-red-600 block font-bold">
-                            Ineligible (4 OS in XI)
-                          </span>
-                        )}
                       </div>
-                      <span className={`text-sm font-extrabold ${isSelected ? "text-white" : "text-purple-700"}`}>
+                      <span className="text-sm font-black text-black">
                         ★{sub.rating}
                       </span>
                     </button>
@@ -1768,12 +1730,12 @@ export default function MatchSimulator({
               </div>
             </div>
 
-            {/* Step 2: Select Outgoing Player */}
+            {/* Step 2 */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2">
+              <label className="block text-xs font-black uppercase tracking-wider text-black mb-2">
                 2. Select Active Player Being Replaced:
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pr-1">
                 {userActiveXI.map((p) => {
                   const isSelected = selectedOutgoingPlayer === p.name;
                   return (
@@ -1783,13 +1745,14 @@ export default function MatchSimulator({
                         soundEngine.playPopSound(600);
                         setSelectedOutgoingPlayer(p.name);
                       }}
-                      className={`p-2.5 rounded-xl border text-left text-xs transition ${isSelected
-                          ? "bg-amber-500 text-white border-amber-500 font-bold shadow-xs"
-                          : "bg-white border-black/[0.06] hover:border-amber-400 text-gray-800"
-                        }`}
+                      className={`p-2 rounded-lg border-2 border-black text-left text-xs transition ${
+                        isSelected
+                          ? "bg-yellow-300 text-black font-black shadow-[2px_2px_0px_#000]"
+                          : "bg-white hover:bg-zinc-100 text-black shadow-[1px_1px_0px_#000]"
+                      }`}
                     >
-                      <div className="font-bold truncate text-[11px]">{p.name}</div>
-                      <span className={`text-[9px] ${isSelected ? "text-amber-100" : "text-gray-400"}`}>
+                      <div className="font-black truncate text-[11px]">{p.name}</div>
+                      <span className="text-[9px] text-zinc-600 font-bold">
                         {p.role} {p.overseas ? "(OS)" : ""}
                       </span>
                     </button>
@@ -1802,36 +1765,35 @@ export default function MatchSimulator({
             <button
               disabled={!selectedIncomingAndOutgoing(selectedImpactPlayer, selectedOutgoingPlayer) || impactPlayerUsed}
               onClick={handleApplyImpactSub}
-              className={`w-full py-4 rounded-2xl font-bold text-xs uppercase tracking-widest shadow-md transition flex items-center justify-center gap-1.5 ${selectedIncomingAndOutgoing(selectedImpactPlayer, selectedOutgoingPlayer) && !impactPlayerUsed
-                  ? "bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white hover:scale-[1.01] cursor-pointer"
-                  : "bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200 shadow-none"
-                }`}
+              className={`w-full py-3.5 rounded-xl font-black text-xs uppercase tracking-widest border-2 border-black flex items-center justify-center gap-1.5 ${
+                selectedIncomingAndOutgoing(selectedImpactPlayer, selectedOutgoingPlayer) && !impactPlayerUsed
+                  ? "nb-btn nb-btn-purple bg-purple-300 shadow-[4px_4px_0px_#000]"
+                  : "bg-zinc-200 text-zinc-400 cursor-not-allowed shadow-none"
+              }`}
             >
-              <Zap className="w-4 h-4 fill-current" /> Confirm Impact Player Substitution
+              <Zap className="w-4 h-4 stroke-[2.5]" /> Confirm Impact Player Substitution
             </button>
           </div>
         </div>
       )}
 
-      {/* -------------------------------------------------------------
-          MODAL: NEXT BATTER SELECTION (UPON WICKET)
-         ------------------------------------------------------------- */}
+      {/* MODAL: NEXT BATTER SELECTION */}
       {showNextBatterModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md px-4 font-sans">
-          <div className="liquid-glass rounded-3xl p-6 max-w-md w-full text-left space-y-4 shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 font-sans">
+          <div className="nb-card p-6 max-w-md w-full text-left space-y-4 shadow-[8px_8px_0px_#000] border-3 border-black bg-[#faf9f5]">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-red-600 block">
+              <span className="nb-badge nb-badge-red mb-1 inline-block">
                 Wicket Fallen!
               </span>
-              <h3 className="text-lg font-extrabold text-gray-900 tracking-tight">
-                Choose Next Batsman to take Crease
+              <h3 className="text-lg font-black text-black tracking-tight uppercase">
+                Choose Next Batsman
               </h3>
-              <p className="text-xs text-gray-500">
-                Select your incoming batsman from the available players in your Playing XI.
+              <p className="text-xs text-zinc-600 font-bold">
+                Select your incoming batsman from available players in Playing XI.
               </p>
             </div>
 
-            <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
               {activeInnings.batters.map((b, idx) => {
                 const currentStrikerName = activeInnings.batters[activeInnings.strikerIndex]?.player.name;
                 const currentNonStrikerName = activeInnings.batters[activeInnings.nonStrikerIndex]?.player.name;
@@ -1853,13 +1815,13 @@ export default function MatchSimulator({
                   <button
                     key={idx}
                     onClick={() => handleSelectNextBatsman(idx)}
-                    className="w-full p-3 rounded-2xl bg-white border border-black/[0.06] hover:border-amber-400 flex items-center justify-between text-xs transition shadow-xs hover:scale-[1.01]"
+                    className="w-full p-2.5 rounded-lg bg-white border-2 border-black hover:bg-yellow-200 flex items-center justify-between text-xs font-black transition shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px]"
                   >
                     <div className="text-left">
-                      <div className="font-bold text-gray-900">{b.player.name}</div>
-                      <span className="text-[10px] text-gray-400">{b.player.role}</span>
+                      <div className="font-black text-black">{b.player.name}</div>
+                      <span className="text-[10px] text-zinc-600">{b.player.role}</span>
                     </div>
-                    <span className="text-sm font-extrabold text-amber-700">
+                    <span className="text-sm font-black text-black bg-yellow-300 px-1.5 py-0.5 rounded border border-black">
                       ★{b.player.rating}
                     </span>
                   </button>
@@ -1870,40 +1832,38 @@ export default function MatchSimulator({
         </div>
       )}
 
-      {/* -------------------------------------------------------------
-          MODAL: NEXT BOWLER SELECTION (BETWEEN OVERS)
-         ------------------------------------------------------------- */}
+      {/* MODAL: NEXT BOWLER SELECTION */}
       {showNextBowlerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md px-4 font-sans">
-          <div className="liquid-glass rounded-3xl p-6 max-w-md w-full text-left space-y-4 shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 font-sans">
+          <div className="nb-card p-6 max-w-md w-full text-left space-y-4 shadow-[8px_8px_0px_#000] border-3 border-black bg-[#faf9f5]">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">
+              <span className="nb-badge nb-badge-cyan mb-1 inline-block">
                 Over Completed
               </span>
-              <h3 className="text-lg font-extrabold text-gray-900 tracking-tight">
+              <h3 className="text-lg font-black text-black tracking-tight uppercase">
                 Select Bowler for Over {activeInnings.overs + 1}
               </h3>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-zinc-600 font-bold">
                 Pick an eligible bowler (max 4 overs, not consecutive overs).
               </p>
             </div>
 
-            <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
               {activeInnings.bowlers.map((bw, idx) => {
                 if (bw.subbedOut || bw.overs >= 4 || idx === activeInnings.lastBowlerIndex) return null;
                 return (
                   <button
                     key={idx}
                     onClick={() => handleSelectNextBowler(idx)}
-                    className="w-full p-3 rounded-2xl bg-white border border-black/[0.06] hover:border-blue-400 flex items-center justify-between text-xs transition shadow-xs hover:scale-[1.01]"
+                    className="w-full p-2.5 rounded-lg bg-white border-2 border-black hover:bg-cyan-200 flex items-center justify-between text-xs font-black transition shadow-[2px_2px_0px_#000] active:translate-x-[1px] active:translate-y-[1px]"
                   >
                     <div className="text-left">
-                      <div className="font-bold text-gray-900">{bw.player.name}</div>
-                      <span className="text-[10px] text-gray-400">
+                      <div className="font-black text-black">{bw.player.name}</div>
+                      <span className="text-[10px] text-zinc-600">
                         {bw.overs} ov bowled ({bw.wickets}-{bw.runsConceded})
                       </span>
                     </div>
-                    <span className="text-sm font-extrabold text-blue-700">
+                    <span className="text-sm font-black text-black bg-cyan-200 px-1.5 py-0.5 rounded border border-black">
                       ★{bw.player.rating}
                     </span>
                   </button>
@@ -1914,24 +1874,22 @@ export default function MatchSimulator({
         </div>
       )}
 
-      {/* -------------------------------------------------------------
-          MODAL: STRATEGIC TIMEOUT
-         ------------------------------------------------------------- */}
+      {/* MODAL: STRATEGIC TIMEOUT */}
       {showTimeoutModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md px-4 font-sans">
-          <div className="liquid-glass rounded-3xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 text-gray-900">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 border border-amber-300 flex items-center justify-center mx-auto text-amber-700 shadow-xs">
-              <Clock className="w-6 h-6" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 font-sans">
+          <div className="nb-card p-6 max-w-sm w-full text-center space-y-4 shadow-[8px_8px_0px_#000] border-3 border-black bg-[#faf9f5]">
+            <div className="w-12 h-12 rounded-xl bg-yellow-300 border-2 border-black flex items-center justify-center mx-auto text-black shadow-[2px_2px_0px_#000]">
+              <Clock className="w-6 h-6 stroke-[2.5]" />
             </div>
-            <h3 className="text-lg font-extrabold text-gray-900">
+            <h3 className="text-lg font-black text-black uppercase">
               CEAT Strategic Time-Out (2:30 Min)
             </h3>
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <p className="text-xs text-zinc-700 font-bold leading-relaxed">
               Captains and coaches regroup! Assess pitch conditions, target run-rates, and execute tactical impact subs.
             </p>
             <button
               onClick={() => setShowTimeoutModal(false)}
-              className="w-full py-3.5 bg-amber-500 hover:bg-amber-600 text-white rounded-2xl text-xs font-bold uppercase tracking-wider transition shadow-sm"
+              className="w-full py-3.5 nb-btn nb-btn-primary text-xs uppercase"
             >
               Resume Match
             </button>
@@ -1939,22 +1897,20 @@ export default function MatchSimulator({
         </div>
       )}
 
-      {/* -------------------------------------------------------------
-          MODAL: FULL MATCH SCORECARD
-         ------------------------------------------------------------- */}
+      {/* MODAL: FULL MATCH SCORECARD */}
       {viewScorecardModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md px-4 py-8 overflow-y-auto font-sans">
-          <div className="liquid-glass rounded-3xl p-6 max-w-2xl w-full text-left space-y-4 shadow-2xl border border-white/80 animate-in fade-in zoom-in-95 text-gray-900">
-            <div className="flex items-center justify-between border-b border-black/[0.06] pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-8 overflow-y-auto font-sans">
+          <div className="nb-card p-6 max-w-2xl w-full text-left space-y-4 shadow-[8px_8px_0px_#000] border-3 border-black bg-[#faf9f5] max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b-2 border-black pb-3">
               <div>
-                <h3 className="text-base font-extrabold text-gray-900">
+                <h3 className="text-base font-black text-black uppercase">
                   Full Match Scorecard
                 </h3>
-                <p className="text-xs text-gray-500">{matchTitle} • {venue}</p>
+                <p className="text-xs text-zinc-600 font-bold">{matchTitle} • {venue}</p>
               </div>
               <button
                 onClick={() => setViewScorecardModal(false)}
-                className="w-7 h-7 rounded-full bg-black/[0.05] hover:bg-black/[0.1] flex items-center justify-center text-gray-500 hover:text-gray-900 transition text-xs font-bold"
+                className="w-8 h-8 rounded-lg bg-white border-2 border-black flex items-center justify-center text-black font-black text-xs hover:bg-red-200 transition shadow-[1.5px_1.5px_0px_#000]"
               >
                 ✕
               </button>
@@ -1963,20 +1919,20 @@ export default function MatchSimulator({
             {/* Innings 1 Scorecard */}
             {innings1 && (
               <div className="space-y-2">
-                <div className="flex items-center justify-between bg-amber-50/80 p-2.5 rounded-xl text-xs font-bold text-amber-900 border border-amber-200">
+                <div className="flex items-center justify-between bg-yellow-300 p-2.5 rounded-lg text-xs font-black text-black border-2 border-black shadow-[2px_2px_0px_#000]">
                   <span>{innings1.battingTeam} (Innings 1)</span>
-                  <span className="font-extrabold text-sm">{innings1.score}/{innings1.wickets} ({innings1.overs}.{innings1.balls} ov)</span>
+                  <span className="font-black text-sm">{innings1.score}/{innings1.wickets} ({innings1.overs}.{innings1.balls} ov)</span>
                 </div>
-                <div className="space-y-1 max-h-40 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="space-y-1 max-h-40 overflow-y-auto pr-1">
                   {innings1.batters.map((b, i) => (
-                    <div key={i} className="flex items-center justify-between text-[11px] px-2.5 py-1.5 bg-white rounded-lg border border-black/[0.04]">
+                    <div key={i} className="flex items-center justify-between text-[11px] px-2.5 py-1.5 bg-white rounded-lg border border-black">
                       <div className="flex items-center gap-1 truncate max-w-[200px]">
-                        <span className="font-bold text-gray-900">{b.player.name}</span>
-                        {b.isImpactSub && <span className="text-[8px] bg-purple-100 text-purple-800 border border-purple-300 px-1 rounded font-bold uppercase">IMPACT</span>}
-                        {b.subbedOut && <span className="text-[8px] bg-gray-100 text-gray-500 px-1 rounded font-bold uppercase">SUBBED OUT</span>}
+                        <span className="font-black text-black">{b.player.name}</span>
+                        {b.isImpactSub && <span className="text-[8px] bg-purple-200 text-black border border-black px-1 rounded font-black">IMPACT</span>}
+                        {b.subbedOut && <span className="text-[8px] bg-zinc-200 text-zinc-700 px-1 rounded font-black">OUT</span>}
                       </div>
-                      <span className="text-gray-400 text-[10px]">{b.dismissal || (b.isOut ? "out" : "not out")}</span>
-                      <span className="font-bold text-emerald-700 tabular-nums">{b.runs} ({b.balls}b, {b.fours}x4, {b.sixes}x6)</span>
+                      <span className="text-zinc-600 text-[10px] font-bold">{b.dismissal || (b.isOut ? "out" : "not out")}</span>
+                      <span className="font-black text-black tabular-nums">{b.runs} ({b.balls}b, {b.fours}x4, {b.sixes}x6)</span>
                     </div>
                   ))}
                 </div>
@@ -1985,21 +1941,21 @@ export default function MatchSimulator({
 
             {/* Innings 2 Scorecard */}
             {innings2 && (
-              <div className="space-y-2 pt-2 border-t border-black/[0.06]">
-                <div className="flex items-center justify-between bg-blue-50/80 p-2.5 rounded-xl text-xs font-bold text-blue-900 border border-blue-200">
+              <div className="space-y-2 pt-2 border-t-2 border-black">
+                <div className="flex items-center justify-between bg-cyan-200 p-2.5 rounded-lg text-xs font-black text-black border-2 border-black shadow-[2px_2px_0px_#000]">
                   <span>{innings2.battingTeam} (Innings 2)</span>
-                  <span className="font-extrabold text-sm">{innings2.score}/{innings2.wickets} ({innings2.overs}.{innings2.balls} ov)</span>
+                  <span className="font-black text-sm">{innings2.score}/{innings2.wickets} ({innings2.overs}.{innings2.balls} ov)</span>
                 </div>
-                <div className="space-y-1 max-h-40 overflow-y-auto pr-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="space-y-1 max-h-40 overflow-y-auto pr-1">
                   {innings2.batters.map((b, i) => (
-                    <div key={i} className="flex items-center justify-between text-[11px] px-2.5 py-1.5 bg-white rounded-lg border border-black/[0.04]">
+                    <div key={i} className="flex items-center justify-between text-[11px] px-2.5 py-1.5 bg-white rounded-lg border border-black">
                       <div className="flex items-center gap-1 truncate max-w-[200px]">
-                        <span className="font-bold text-gray-900">{b.player.name}</span>
-                        {b.isImpactSub && <span className="text-[8px] bg-purple-100 text-purple-800 border border-purple-300 px-1 rounded font-bold uppercase">IMPACT</span>}
-                        {b.subbedOut && <span className="text-[8px] bg-gray-100 text-gray-500 px-1 rounded font-bold uppercase">SUBBED OUT</span>}
+                        <span className="font-black text-black">{b.player.name}</span>
+                        {b.isImpactSub && <span className="text-[8px] bg-purple-200 text-black border border-black px-1 rounded font-black">IMPACT</span>}
+                        {b.subbedOut && <span className="text-[8px] bg-zinc-200 text-zinc-700 px-1 rounded font-black">OUT</span>}
                       </div>
-                      <span className="text-gray-400 text-[10px]">{b.dismissal || (b.isOut ? "out" : "not out")}</span>
-                      <span className="font-bold text-emerald-700 tabular-nums">{b.runs} ({b.balls}b, {b.fours}x4, {b.sixes}x6)</span>
+                      <span className="text-zinc-600 text-[10px] font-bold">{b.dismissal || (b.isOut ? "out" : "not out")}</span>
+                      <span className="font-black text-black tabular-nums">{b.runs} ({b.balls}b, {b.fours}x4, {b.sixes}x6)</span>
                     </div>
                   ))}
                 </div>
