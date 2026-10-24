@@ -1,37 +1,45 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Barlow+Condensed:wght@700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
 @plugin 'lightswind/plugin';
 
 /* =========================================================================
-   NEO-BRUTALISM DESIGN SYSTEM — AuctionArena
+   AUTHENTIC NEW BRUTALISM DESIGN SYSTEM — IPL AuctionArena
    =========================================================================
-   Rules:
-   - Border: always 2px solid black
-   - Shadow: 4px/4px for cards, 2px/2px for small elements
-   - Background: #f5f0e8 cream paper, white for cards
-   - Accents: Yellow #FFE500, Cyan #38BDF8, Green #4ADE80, Red #F87171
-   - Typography: Space Grotesk for body, Barlow Condensed for big headings
+   Principles:
+   - High-contrast retro paper canvas (#f5f0e8)
+   - Crisp, heavy solid black borders (2px / 2.5px / 3px solid #000000)
+   - Hard offset box shadows (3px/4px/6px solid black, zero fuzzy blur)
+   - Boxy, tactile geometry (rounded-xl / rounded-lg / rounded-md — NO pill buttons)
+   - High-energy solid fills (IPL Gold #facc15, Punchy Cyan #38bdf8, Emerald #22c55e, Crimson #ef4444)
+   - Tactile interactive feedback (translate down-right on press, shadows collapse)
+   - Bold, monospaced & display typography (Outfit, Space Grotesk)
    ========================================================================= */
 
 :root {
   --bg-page: #f5f0e8;
   --bg-card: #ffffff;
-  --border: #000000;
-  --shadow-sm: 2px 2px 0px #000;
-  --shadow-md: 4px 4px 0px #000;
-  --shadow-lg: 6px 6px 0px #000;
-  --yellow: #FFE500;
-  --yellow-dark: #D4AF00;
-  --cyan: #38BDF8;
-  --green: #4ADE80;
-  --red: #F87171;
-  --purple: #C084FC;
+  --bg-subtle: #eae4d9;
+  --text-primary: #0a0a0a;
+  --text-muted: #4b5563;
+  --border-black: #000000;
+  
+  --nb-yellow: #facc15;
+  --nb-cyan: #38bdf8;
+  --nb-green: #22c55e;
+  --nb-red: #ef4444;
+  --nb-orange: #fb923c;
+  
+  --shadow-hard-xs: 2px 2px 0px #000000;
+  --shadow-hard-sm: 3px 3px 0px #000000;
+  --shadow-hard: 4px 4px 0px #000000;
+  --shadow-hard-lg: 6px 6px 0px #000000;
+  --shadow-hard-xl: 8px 8px 0px #000000;
 }
 
 @theme inline {
   --color-background: var(--bg-page);
-  --color-foreground: #000000;
-  --font-sans: 'Space Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-foreground: #0a0a0a;
+  --font-sans: 'Space Grotesk', 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 @layer base {
@@ -44,9 +52,9 @@
     touch-action: manipulation;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: none;
-    background-color: var(--bg-page);
-    color: #000;
-    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: #f5f0e8;
+    color: #0a0a0a;
+    font-family: 'Space Grotesk', 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -56,354 +64,337 @@
 }
 
 /* =========================================================================
-   CORE UTILITY CLASSES
+   NEO-BRUTALISM CARDS & CONTAINERS
    ========================================================================= */
 
-/* Page wrapper */
-.page {
-  min-height: 100dvh;
-  background-color: var(--bg-page);
-  color: #000;
-}
-
-/* ---- Cards ---- */
-.card {
-  background-color: var(--bg-card);
-  border: 2px solid #000;
-  box-shadow: var(--shadow-md);
-  border-radius: 12px;
-}
-
-.card-sm {
-  background-color: var(--bg-card);
-  border: 2px solid #000;
-  box-shadow: var(--shadow-sm);
-  border-radius: 10px;
-}
-
-/* Accent backgrounds */
-.card-yellow { background-color: var(--yellow); }
-.card-cyan   { background-color: #BAE6FD; }
-.card-green  { background-color: #BBF7D0; }
-.card-red    { background-color: #FEE2E2; }
-.card-purple { background-color: #E9D5FF; }
-
-/* ---- Buttons ---- */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  border: 2px solid #000;
-  box-shadow: var(--shadow-sm);
-  border-radius: 8px;
-  background-color: var(--bg-card);
-  color: #000;
-  cursor: pointer;
-  user-select: none;
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
-  padding: 8px 16px;
-}
-
-.btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0px #000;
-}
-
-.btn:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 0px 0px 0px #000;
-}
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.btn-primary {
-  background-color: var(--yellow);
-}
-
-.btn-black {
-  background-color: #000;
-  color: #fff;
-  box-shadow: 2px 2px 0px #444;
-}
-
-.btn-black:hover:not(:disabled) {
-  background-color: #1a1a1a;
-  box-shadow: 3px 3px 0px #444;
-}
-
-.btn-cyan { background-color: var(--cyan); }
-.btn-green { background-color: var(--green); }
-.btn-red { background-color: var(--red); }
-
-.btn-lg {
-  padding: 12px 24px;
-  font-size: 14px;
-  border-radius: 10px;
-  box-shadow: var(--shadow-md);
-}
-
-.btn-lg:hover:not(:disabled) {
-  transform: translate(-2px, -2px);
-  box-shadow: 6px 6px 0px #000;
-}
-
-.btn-sm {
-  padding: 5px 12px;
-  font-size: 11px;
-  border-radius: 6px;
-  box-shadow: 1.5px 1.5px 0px #000;
-}
-
-/* ---- Badges / Tags ---- */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 800;
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 3px 8px;
-  border: 2px solid #000;
-  box-shadow: 1.5px 1.5px 0px #000;
-  border-radius: 5px;
-  background-color: #fff;
-  color: #000;
-  white-space: nowrap;
-}
-
-.badge-yellow { background-color: var(--yellow); }
-.badge-cyan   { background-color: #BAE6FD; }
-.badge-green  { background-color: #BBF7D0; }
-.badge-red    { background-color: #FEE2E2; }
-.badge-purple { background-color: #E9D5FF; }
-.badge-black  { background-color: #000; color: #fff; }
-
-/* ---- Inputs ---- */
-.input {
-  width: 100%;
-  background-color: #fff;
-  border: 2px solid #000;
-  box-shadow: var(--shadow-sm);
-  border-radius: 8px;
-  padding: 10px 14px;
-  font-weight: 600;
-  font-size: 14px;
-  color: #000;
-  outline: none;
-  transition: box-shadow 0.1s ease;
-}
-
-.input:focus {
-  box-shadow: var(--shadow-md);
-  background-color: #FFFCE0;
-}
-
-.input::placeholder {
-  color: #9ca3af;
-  font-weight: 500;
-}
-
-/* ---- Dividers ---- */
-.divider {
-  height: 2px;
-  background-color: #000;
-  width: 100%;
-}
-
-/* =========================================================================
-   COMPATIBILITY — old liquid glass aliases → neo-brutalism
-   ========================================================================= */
-.liquid-glass,
-.liquid-glass-dim,
+.nb-card,
+.card,
 .liquid-glass-card {
-  background-color: #ffffff !important;
-  border: 2px solid #000 !important;
-  box-shadow: 4px 4px 0px #000 !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border-radius: 12px !important;
-}
-
-.liquid-glass-amber {
-  background-color: #FEF9C3 !important;
-  border: 2px solid #000 !important;
-  box-shadow: 4px 4px 0px #000 !important;
-  backdrop-filter: none !important;
-}
-
-.liquid-glass-emerald {
-  background-color: #BBF7D0 !important;
-  border: 2px solid #000 !important;
-  box-shadow: 4px 4px 0px #000 !important;
-  backdrop-filter: none !important;
-}
-
-.liquid-glass-purple {
-  background-color: #E9D5FF !important;
-  border: 2px solid #000 !important;
-  box-shadow: 4px 4px 0px #000 !important;
-  backdrop-filter: none !important;
-}
-
-.liquid-glass-cyan {
-  background-color: #BAE6FD !important;
-  border: 2px solid #000 !important;
-  box-shadow: 4px 4px 0px #000 !important;
-  backdrop-filter: none !important;
-}
-
-/* =========================================================================
-   LEGACY nb-* classes (used in components)
-   ========================================================================= */
-.nb-card {
+  position: relative;
   background-color: #ffffff;
-  border: 2px solid #000;
-  box-shadow: 4px 4px 0px #000;
+  color: #0a0a0a;
+  border: 2.5px solid #000000;
+  border-radius: 14px;
+  box-shadow: var(--shadow-hard);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nb-card-lg {
+  border: 3px solid #000000;
+  border-radius: 18px;
+  box-shadow: var(--shadow-hard-lg);
+}
+
+.nb-card-sm,
+.card-sm {
+  background-color: #ffffff;
+  color: #0a0a0a;
+  border: 2px solid #000000;
+  border-radius: 10px;
+  box-shadow: var(--shadow-hard-xs);
+}
+
+.nb-card-interactive,
+.liquid-glass-interactive {
+  cursor: pointer;
+  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
+}
+
+.nb-card-interactive:hover,
+.liquid-glass-interactive:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-hard-lg);
+}
+
+.nb-card-interactive:active,
+.liquid-glass-interactive:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #000000;
+}
+
+/* Brutalist Accent Containers */
+.card-yellow, .nb-card-yellow {
+  background-color: #fef9c3;
+  border: 2.5px solid #000000;
+  box-shadow: var(--shadow-hard);
+  color: #0a0a0a;
+}
+
+.card-cyan, .nb-card-cyan {
+  background-color: #e0f2fe;
+  border: 2.5px solid #000000;
+  box-shadow: var(--shadow-hard);
+  color: #0a0a0a;
+}
+
+.card-green, .nb-card-emerald {
+  background-color: #dcfce7;
+  border: 2.5px solid #000000;
+  box-shadow: var(--shadow-hard);
+  color: #0a0a0a;
+}
+
+.card-red, .nb-card-pink {
+  background-color: #fee2e2;
+  border: 2.5px solid #000000;
+  box-shadow: var(--shadow-hard);
+  color: #0a0a0a;
+}
+
+.card-purple, .nb-card-purple {
+  background-color: #f3e8ff;
+  border: 2.5px solid #000000;
+  box-shadow: var(--shadow-hard);
+  color: #0a0a0a;
+}
+
+/* Brutalist Dock / Segmented Bar (Boxy, not pill) */
+.liquid-glass-dock {
+  background-color: #ffffff;
+  border: 2.5px solid #000000;
+  box-shadow: var(--shadow-hard-sm);
   border-radius: 12px;
 }
 
-.nb-card-sm {
-  background-color: #ffffff;
-  border: 2px solid #000;
-  box-shadow: 2px 2px 0px #000;
-  border-radius: 10px;
+/* Disable AI glow orbs and shimmer overlays */
+.ambient-glow-mesh,
+.ambient-glow-orb-1,
+.ambient-glow-orb-2,
+.ambient-glow-orb-3 {
+  display: none !important;
 }
 
-.nb-card-interactive {
-  cursor: pointer;
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+.liquid-shimmer::after {
+  display: none !important;
 }
 
-.nb-card-interactive:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 6px 6px 0px #000;
-}
+/* =========================================================================
+   NEO-BRUTALISM BUTTONS (NO PILL SHAPES)
+   ========================================================================= */
 
-.nb-card-interactive:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0px #000;
-}
-
-.nb-card-yellow  { background-color: #FEF9C3; border: 2px solid #000; box-shadow: 4px 4px 0px #000; }
-.nb-card-orange  { background-color: #FED7AA; border: 2px solid #000; box-shadow: 4px 4px 0px #000; }
-.nb-card-cyan    { background-color: #BAE6FD; border: 2px solid #000; box-shadow: 4px 4px 0px #000; }
-.nb-card-emerald { background-color: #BBF7D0; border: 2px solid #000; box-shadow: 4px 4px 0px #000; }
-.nb-card-purple  { background-color: #E9D5FF; border: 2px solid #000; box-shadow: 4px 4px 0px #000; }
-.nb-card-pink    { background-color: #FBCFE8; border: 2px solid #000; box-shadow: 4px 4px 0px #000; }
-
+.btn,
 .nb-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 12px;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border: 2px solid #000;
-  box-shadow: 2px 2px 0px #000;
-  border-radius: 8px;
-  background-color: #fff;
-  color: #000;
+  border-radius: 10px;
+  background-color: #ffffff;
+  border: 2.5px solid #000000;
+  color: #0a0a0a;
   cursor: pointer;
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
   user-select: none;
-  padding: 8px 16px;
+  padding: 10px 18px;
+  box-shadow: var(--shadow-hard-sm);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease;
 }
 
+.btn:hover:not(:disabled),
 .nb-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0px #000;
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: var(--shadow-hard);
 }
 
+.btn:active:not(:disabled),
 .nb-btn:active:not(:disabled) {
   transform: translate(2px, 2px);
-  box-shadow: 0px 0px 0px #000;
+  box-shadow: 1px 1px 0px #000000;
 }
 
+.btn:disabled,
 .nb-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
   transform: none;
+  box-shadow: 2px 2px 0px #000000;
 }
 
-.nb-btn-primary  { background-color: #FFE500; }
-.nb-btn-yellow   { background-color: #FEF9C3; }
-.nb-btn-orange   { background-color: #FB923C; }
-.nb-btn-cyan     { background-color: #38BDF8; }
-.nb-btn-emerald  { background-color: #4ADE80; }
-.nb-btn-danger   { background-color: #F87171; }
-.nb-btn-black    { background-color: #000; color: #fff; box-shadow: 2px 2px 0px #555; }
-.nb-btn-black:hover:not(:disabled) { background-color: #222; box-shadow: 3px 3px 0px #555; }
+/* Action button variants */
+.btn-primary,
+.nb-btn-primary {
+  background-color: #facc15;
+  color: #000000;
+  border-color: #000000;
+}
 
+.btn-primary:hover:not(:disabled),
+.nb-btn-primary:hover:not(:disabled) {
+  background-color: #eab308;
+}
+
+.btn-black,
+.nb-btn-black {
+  background-color: #000000;
+  color: #ffffff;
+  border-color: #000000;
+}
+
+.btn-black:hover:not(:disabled),
+.nb-btn-black:hover:not(:disabled) {
+  background-color: #1f2937;
+  color: #ffffff;
+}
+
+.btn-cyan,
+.nb-btn-cyan {
+  background-color: #38bdf8;
+  color: #000000;
+  border-color: #000000;
+}
+
+.btn-cyan:hover:not(:disabled),
+.nb-btn-cyan:hover:not(:disabled) {
+  background-color: #0284c7;
+  color: #ffffff;
+}
+
+.btn-green,
+.nb-btn-emerald {
+  background-color: #22c55e;
+  color: #000000;
+  border-color: #000000;
+}
+
+.btn-green:hover:not(:disabled),
+.nb-btn-emerald:hover:not(:disabled) {
+  background-color: #16a34a;
+  color: #ffffff;
+}
+
+.btn-red,
+.nb-btn-danger {
+  background-color: #ef4444;
+  color: #ffffff;
+  border-color: #000000;
+}
+
+.btn-red:hover:not(:disabled),
+.nb-btn-danger:hover:not(:disabled) {
+  background-color: #dc2626;
+}
+
+.btn-lg {
+  padding: 14px 26px;
+  font-size: 15px;
+  border-radius: 12px;
+  border-width: 3px;
+  box-shadow: var(--shadow-hard);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 11px;
+  border-radius: 8px;
+  border-width: 2px;
+  box-shadow: var(--shadow-hard-xs);
+}
+
+/* =========================================================================
+   NEO-BRUTALISM BADGES (BOXY ROUNDED-MD, NOT PILL-SHAPED)
+   ========================================================================= */
+
+.badge,
 .nb-badge {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   font-weight: 800;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding: 2px 8px;
-  border: 2px solid #000;
-  box-shadow: 1.5px 1.5px 0px #000;
-  border-radius: 5px;
-  background-color: #fff;
-  color: #000;
-  line-height: 1.4;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background-color: #ffffff;
+  border: 2px solid #000000;
+  color: #000000;
+  box-shadow: var(--shadow-hard-xs);
+  white-space: nowrap;
 }
 
-.nb-badge-yellow  { background-color: #FFE500; }
-.nb-badge-orange  { background-color: #FDBA74; }
-.nb-badge-cyan    { background-color: #7DD3FC; }
-.nb-badge-emerald { background-color: #86EFAC; }
-.nb-badge-purple  { background-color: #D8B4FE; }
-.nb-badge-pink    { background-color: #F9A8D4; }
-.nb-badge-red     { background-color: #FCA5A5; }
-.nb-badge-black   { background-color: #000; color: #fff; }
+.badge-yellow, .nb-badge-yellow {
+  background-color: #facc15;
+  color: #000000;
+}
 
+.badge-cyan, .nb-badge-cyan {
+  background-color: #38bdf8;
+  color: #000000;
+}
+
+.badge-green, .nb-badge-emerald {
+  background-color: #4ade80;
+  color: #000000;
+}
+
+.badge-red, .nb-badge-red, .nb-badge-pink {
+  background-color: #f87171;
+  color: #000000;
+}
+
+.badge-purple, .nb-badge-purple {
+  background-color: #c084fc;
+  color: #000000;
+}
+
+/* =========================================================================
+   NEO-BRUTALISM INPUTS & FORMS
+   ========================================================================= */
+
+.input,
 .nb-input {
   width: 100%;
-  background-color: #fff;
-  border: 2px solid #000;
-  box-shadow: 2px 2px 0px #000;
-  border-radius: 8px;
-  padding: 10px 14px;
+  background-color: #ffffff;
+  border: 2.5px solid #000000;
+  box-shadow: var(--shadow-hard-xs);
+  border-radius: 10px;
+  padding: 11px 14px;
   font-weight: 600;
-  color: #000;
+  font-size: 14px;
+  color: #000000;
   outline: none;
-  transition: box-shadow 0.1s ease;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
+.input:focus,
 .nb-input:focus {
-  box-shadow: 4px 4px 0px #000;
-  background-color: #FFFCE0;
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-hard);
+  background-color: #fffef0;
 }
 
+.input::placeholder,
 .nb-input::placeholder {
-  color: #9ca3af;
+  color: #6b7280;
   font-weight: 500;
 }
 
-.nb-shadow-xs { box-shadow: 1.5px 1.5px 0px #000; }
-.nb-shadow-sm { box-shadow: 2px 2px 0px #000; }
-.nb-shadow    { box-shadow: 3px 3px 0px #000; }
-.nb-shadow-md { box-shadow: 4px 4px 0px #000; }
-.nb-shadow-lg { box-shadow: 6px 6px 0px #000; }
-.nb-shadow-xl { box-shadow: 8px 8px 0px #000; }
+/* Dividers */
+.divider {
+  height: 2px;
+  background-color: #000000;
+  width: 100%;
+}
 
-/* =========================================================================
-   CUSTOM SCROLLBAR
-   ========================================================================= */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #e8e2d6; border-left: 1px solid #000; }
-::-webkit-scrollbar-thumb { background: #000; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #444; }
+/* Crisp Brutalist Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f5f0e8;
+  border-left: 2px solid #000000;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #000000;
+  border-radius: 0px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #facc15;
+}

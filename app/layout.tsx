@@ -18,15 +18,15 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#f7f6f0",
+  themeColor: "#f5f0e8",
 };
 
 export const metadata: Metadata = {
   title: {
-    default: "AuctionArena.",
-    template: "%s | AuctionArena.",
+    default: "AuctionArena • IPL 2026 Mega Auction & Tournament Simulator",
+    template: "%s | AuctionArena",
   },
-  description: "The ultimate cricket auction simulator.",
+  description: "IPL 2026 cricket auction and season tournament simulator. Manage your ₹120 Crore franchise purse, bid against 9 rival owners, and build your championship Playing XI.",
 };
 
 export default function RootLayout({
@@ -39,7 +39,9 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#f5f0e8] text-black selection:bg-yellow-300 selection:text-black">
+        {children}
+      </body>
     </html>
   );
 }

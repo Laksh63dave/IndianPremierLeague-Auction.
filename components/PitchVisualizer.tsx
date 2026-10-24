@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { Shield, Plane } from "lucide-react";
+import { Shield, Plane, Star } from "lucide-react";
 
 interface Player {
   name: string;
@@ -115,27 +115,28 @@ export default function PitchVisualizer({
     <div className="w-full">
       {/* Field Stadium Header */}
       <div className="flex items-center justify-between mb-3 px-1">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded-md bg-emerald-300 border-2 border-black flex items-center justify-center shadow-[1.5px_1.5px_0px_#000]">
-            <Shield className="w-3.5 h-3.5 text-black" />
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-yellow-400 border-2 border-black flex items-center justify-center text-black shadow-[2px_2px_0px_#000]">
+            <Shield className="w-4 h-4 stroke-[2.5]" />
           </div>
-          <h3 className="text-[13px] font-black text-black uppercase tracking-wider">
+          <h3 className="text-xs sm:text-sm font-black text-black uppercase tracking-wider">
             Simulated Playing XI Lineup
           </h3>
         </div>
         <div className="flex items-center gap-2">
-          <span className="nb-badge nb-badge-yellow">
-            Avg ★{avgRating}
+          <span className="nb-badge nb-badge-yellow flex items-center gap-1 font-mono">
+            <Star className="w-3 h-3 fill-black text-black" />
+            Avg {avgRating}
           </span>
         </div>
       </div>
 
       {/* 2D Stadium Cricket Pitch Graphic */}
-      <div className="relative w-full rounded-xl overflow-hidden bg-[#22c55e] p-4 border-3 border-black shadow-[4px_4px_0px_#000]">
+      <div className="relative w-full rounded-2xl overflow-hidden bg-[#15803d] p-4 sm:p-5 border-3 border-black shadow-[6px_6px_0px_#000]">
         {/* Inner Pitch Lines */}
-        <div className="absolute inset-3 rounded-lg border-2 border-white/60 pointer-events-none" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-64 bg-[#fef08a] border-2 border-black/40 rounded-sm pointer-events-none" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-56 h-56 rounded-full border-2 border-dashed border-white/70 pointer-events-none" />
+        <div className="absolute inset-3 rounded-xl border-2 border-white/40 pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-60 bg-[#fef08a] border-2 border-black rounded-lg pointer-events-none shadow-[2px_2px_0px_#000]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full border-2 border-dashed border-white/50 pointer-events-none" />
 
         {/* 11 Players Grid in Field Position */}
         <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
@@ -144,29 +145,29 @@ export default function PitchVisualizer({
             return (
               <div
                 key={i}
-                className="bg-white border-2 border-black rounded-lg p-2.5 text-left text-black shadow-[2.5px_2.5px_0px_#000000] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3.5px_3.5px_0px_#000] transition-all"
+                className="bg-white border-2 border-black rounded-lg p-3 text-left text-black transition-all shadow-[2px_2px_0px_#000] hover:translate-x-[-1px] hover:translate-y-[-1px] hover:shadow-[3px_3px_0px_#000]"
               >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[9px] font-black text-black bg-yellow-300 border border-black px-1.5 py-0.2 rounded uppercase tracking-wider flex items-center gap-1">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[9px] font-black text-black bg-yellow-300 border border-black px-1.5 py-0.5 rounded uppercase tracking-wider flex items-center gap-1">
                     #{i + 1} {player.positionLabel.split(" ")[0]}
                   </span>
                   <div className="flex items-center gap-1">
                     {player.overseas && (
-                      <span className="text-[8px] font-bold bg-cyan-200 border border-black px-1 py-0.2 rounded text-black flex items-center gap-0.5">
-                        <Plane className="w-2 h-2" /> OS
+                      <span className="text-[8px] font-black bg-sky-200 border border-black px-1 py-0.2 rounded text-black flex items-center gap-0.5">
+                        <Plane className="w-2.5 h-2.5" /> OS
                       </span>
                     )}
-                    <span className="text-[10px] font-black text-black bg-zinc-100 border border-black px-1 rounded">
-                      ★{player.rating}
+                    <span className="text-[10px] font-black text-black bg-zinc-100 border border-black px-1 rounded font-mono">
+                      {player.rating}
                     </span>
                   </div>
                 </div>
-                <div className="font-extrabold text-[12px] text-black truncate leading-tight">
+                <div className="font-black text-xs text-black truncate leading-tight">
                   {player.name} {isCaptain && <span className="text-amber-600 font-black">(C)</span>}
                 </div>
-                <div className="flex items-center justify-between mt-1 text-[10px] pt-1 border-t border-black/10">
-                  <span className="truncate text-zinc-700 font-semibold text-[9px]">{player.role}</span>
-                  <span className="font-black text-black bg-emerald-200 border border-black px-1 rounded text-[9px]">
+                <div className="flex items-center justify-between mt-1.5 text-[10px] pt-1.5 border-t border-black/20">
+                  <span className="truncate text-zinc-600 font-bold text-[9px] uppercase">{player.role}</span>
+                  <span className="font-mono font-black text-black bg-emerald-200 border border-black px-1.5 py-0.2 rounded text-[9px]">
                     ₹{player.price}Cr
                   </span>
                 </div>

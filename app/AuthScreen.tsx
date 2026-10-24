@@ -90,19 +90,25 @@ export default function AuthScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#f7f6f0] text-black flex items-center justify-center p-4 sm:p-5 relative font-sans">
-      <div className="w-full max-w-sm">
+    <div className="min-h-screen bg-[#07090e] text-zinc-100 flex items-center justify-center p-4 sm:p-5 relative font-sans overflow-hidden">
+      {/* Ambient moving glow orbs */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="ambient-glow-orb-gold -top-20 -left-20" />
+        <div className="ambient-glow-orb-cyan -bottom-20 -right-20" />
+      </div>
+
+      <div className="w-full max-w-sm relative z-10">
         {/* Header */}
         <div className="mb-6 text-left">
-          <span className="nb-badge nb-badge-yellow mb-3 inline-block">
-            WELCOME TO AUCTIONARENA.
+          <span className="badge-yellow mb-3 inline-block">
+            WELCOME TO AUCTIONARENA
           </span>
-          <h1 className="text-[30px] sm:text-[36px] font-black text-black leading-[1.05] tracking-tight mb-2 whitespace-pre-line uppercase">
+          <h1 className="text-[30px] sm:text-[36px] font-black text-white leading-[1.05] tracking-tight mb-2 whitespace-pre-line uppercase">
             {mode === "login"
               ? "Sign in to save\nyour legacy."
               : "Join the\nauction room."}
           </h1>
-          <p className="text-xs font-bold text-zinc-600">
+          <p className="text-xs font-medium text-zinc-400">
             {mode === "login"
               ? "Your squads, purse, and tournament history — saved."
               : "Create an account to track every win and every crore."}
@@ -110,12 +116,12 @@ export default function AuthScreen({
         </div>
 
         {/* Card */}
-        <div className="nb-card p-6 sm:p-7 border-3 border-black shadow-[6px_6px_0px_#000] bg-white">
+        <div className="liquid-glass-card liquid-shimmer p-6 sm:p-8 border border-white/20 bg-[#0d111a]/90 backdrop-blur-2xl rounded-3xl shadow-2xl">
           {/* Google OAuth */}
           <button
             onClick={handleGoogle}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl border-2 border-black bg-white hover:bg-yellow-100 text-xs font-black uppercase tracking-wider text-black transition-all shadow-[2.5px_2.5px_0px_#000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none mb-5"
+            className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl border border-white/15 liquid-glass-interactive text-xs font-bold uppercase tracking-wider text-white transition-all mb-5 cursor-pointer"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden>
               <path
@@ -139,11 +145,11 @@ export default function AuthScreen({
           </button>
 
           <div className="flex items-center gap-3 mb-5">
-            <div className="flex-1 h-0.5 bg-black" />
-            <span className="text-[10px] text-black font-black uppercase tracking-widest bg-zinc-100 border border-black px-2 py-0.5 rounded">
+            <div className="flex-1 h-px bg-white/10" />
+            <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-lg">
               or
             </span>
-            <div className="flex-1 h-0.5 bg-black" />
+            <div className="flex-1 h-px bg-white/10" />
           </div>
 
           {/* Fields */}
@@ -155,7 +161,7 @@ export default function AuthScreen({
                   placeholder="Your name (Captain)"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="nb-input pl-10 pr-4 text-xs font-bold"
+                  className="w-full bg-[#141824]/90 text-white placeholder-zinc-500 rounded-xl border border-white/15 pl-10 pr-4 py-3 text-xs font-medium focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition-all"
                 />
               </div>
             )}
@@ -167,7 +173,7 @@ export default function AuthScreen({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                className="nb-input pl-10 pr-4 text-xs font-bold"
+                className="w-full bg-[#141824]/90 text-white placeholder-zinc-500 rounded-xl border border-white/15 pl-10 pr-4 py-3 text-xs font-medium focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition-all"
               />
             </div>
             <div className="relative">
@@ -178,12 +184,12 @@ export default function AuthScreen({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                className="nb-input pl-10 pr-10 text-xs font-bold"
+                className="w-full bg-[#141824]/90 text-white placeholder-zinc-500 rounded-xl border border-white/15 pl-10 pr-10 py-3 text-xs font-medium focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition-all"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-600 hover:text-black transition"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white transition cursor-pointer"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -196,12 +202,12 @@ export default function AuthScreen({
 
           {/* Error / success */}
           {error && (
-            <div className="mb-3 bg-red-200 border-2 border-black text-black text-xs font-bold px-3 py-2 rounded-lg shadow-[2px_2px_0px_#000]">
+            <div className="mb-3 bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-medium px-3.5 py-2.5 rounded-xl">
               {error}
             </div>
           )}
           {success && (
-            <div className="mb-3 bg-emerald-200 border-2 border-black text-black text-xs font-bold px-3 py-2 rounded-lg shadow-[2px_2px_0px_#000]">
+            <div className="mb-3 bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-medium px-3.5 py-2.5 rounded-xl">
               {success}
             </div>
           )}
@@ -210,7 +216,7 @@ export default function AuthScreen({
           <button
             onClick={handleSubmit}
             disabled={loading}
-            className="w-full py-3.5 nb-btn nb-btn-primary text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[3.5px_3.5px_0px_#000]"
+            className="w-full py-3.5 btn-primary text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer"
           >
             {loading ? (
               <span className="inline-block w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
@@ -226,7 +232,7 @@ export default function AuthScreen({
         </div>
 
         {/* Toggle mode */}
-        <p className="text-center mt-5 text-xs text-zinc-700 font-bold">
+        <p className="text-center mt-5 text-xs text-zinc-400 font-medium">
           {mode === "login"
             ? "New to the auction room?"
             : "Already have an account?"}{" "}
@@ -236,7 +242,7 @@ export default function AuthScreen({
               setError(null);
               setSuccess(null);
             }}
-            className="font-black text-black underline hover:text-amber-700 ml-1"
+            className="font-bold text-amber-400 hover:text-amber-300 underline ml-1 cursor-pointer"
           >
             {mode === "login" ? "Create account" : "Sign in"}
           </button>

@@ -43,23 +43,23 @@ function ToastItem({
   const typeConfig = {
     error: {
       icon: AlertCircle,
-      bg: "bg-red-200 border-black text-black",
-      badgeBg: "bg-red-500 text-white",
+      iconBox: "bg-red-400 text-black border-2 border-black",
+      cardBg: "bg-white",
     },
     warning: {
       icon: AlertTriangle,
-      bg: "bg-amber-200 border-black text-black",
-      badgeBg: "bg-amber-500 text-black",
+      iconBox: "bg-yellow-400 text-black border-2 border-black",
+      cardBg: "bg-white",
     },
     success: {
       icon: CheckCircle2,
-      bg: "bg-emerald-200 border-black text-black",
-      badgeBg: "bg-emerald-500 text-black",
+      iconBox: "bg-emerald-400 text-black border-2 border-black",
+      cardBg: "bg-white",
     },
     info: {
       icon: Info,
-      bg: "bg-cyan-200 border-black text-black",
-      badgeBg: "bg-cyan-500 text-black",
+      iconBox: "bg-cyan-400 text-black border-2 border-black",
+      cardBg: "bg-white",
     },
   };
 
@@ -68,22 +68,22 @@ function ToastItem({
 
   return (
     <div
-      className={`pointer-events-auto rounded-xl p-3.5 border-2 border-black shadow-[4px_4px_0px_#000000] flex items-start gap-3 bg-white text-black transition-transform duration-100 ${config.bg}`}
+      className={`pointer-events-auto rounded-xl p-3.5 border-2.5 border-black bg-white text-black flex items-start gap-3 transition-all shadow-[4px_4px_0px_#000]`}
     >
-      <div className="w-7 h-7 rounded-lg border-2 border-black flex items-center justify-center shrink-0 mt-0.5 bg-white text-black shadow-[1.5px_1.5px_0px_#000]">
+      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${config.iconBox}`}>
         <Icon className="w-4 h-4 stroke-[2.5]" />
       </div>
-      <div className="flex-1 min-w-0 pr-1">
-        <h4 className="text-[13px] font-black text-black tracking-tight leading-none mb-1 uppercase">
+      <div className="flex-1 min-w-0 pr-1 text-left">
+        <h4 className="text-[12px] font-black text-black tracking-wider leading-none mb-1 uppercase">
           {toast.title}
         </h4>
-        <p className="text-[12px] text-zinc-900 leading-snug font-semibold">
+        <p className="text-[12px] text-zinc-700 leading-snug font-semibold">
           {toast.message}
         </p>
       </div>
       <button
         onClick={() => onDismiss(toast.id)}
-        className="text-black hover:bg-black/10 transition p-1 rounded-md border border-black/40"
+        className="text-black hover:bg-zinc-100 transition p-1 rounded-md border border-black cursor-pointer shadow-[1px_1px_0px_#000] active:translate-x-0.5 active:translate-y-0.5"
       >
         <X className="w-3.5 h-3.5 stroke-[2.5]" />
       </button>
