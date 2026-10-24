@@ -168,9 +168,8 @@ const CircularTimerSm = ({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
-          className={`text-[11px] font-bold tabular-nums leading-none ${
-            isDanger ? "text-red-500" : "text-gray-800"
-          }`}
+          className={`text-[11px] font-bold tabular-nums leading-none ${isDanger ? "text-red-500" : "text-gray-800"
+            }`}
         >
           {timer}
         </span>
@@ -756,7 +755,7 @@ export default function Home() {
       const id = await createGameSession(
         selectedTeam,
         pool.map((p) => p.name),
-        teams 
+        teams
       );
       setSessionId(id);
     }
@@ -767,7 +766,7 @@ export default function Home() {
           clearInterval(interval);
           setIsCountingDown(false);
           setAuctionStarted(true);
-          return 3; 
+          return 3;
         }
         return prev - 1;
       });
@@ -808,11 +807,11 @@ export default function Home() {
       sess.teams_json && sess.teams_json.length > 0
         ? sess.teams_json
         : iplTeams.map((t) => ({
-            name: t,
-            purse: 120,
-            squad: [],
-            isUser: t === sess.team_name,
-          }));
+          name: t,
+          purse: 120,
+          squad: [],
+          isUser: t === sess.team_name,
+        }));
     setTeams(restoredTeams);
 
     setIndex(sess.player_index || 0);
@@ -833,8 +832,7 @@ export default function Home() {
     setShowBriefing(false);
     setIsCountingDown(false);
     setCommentary([
-      `📂 Resumed your auction — back where you left off, player ${
-        (sess.player_index || 0) + 1
+      `📂 Resumed your auction — back where you left off, player ${(sess.player_index || 0) + 1
       } of ${reconstructedPool.length}.`,
     ]);
     setAuctionStarted(true);
@@ -898,12 +896,11 @@ export default function Home() {
             className="absolute top-1/3 left-1/3 w-[400px] h-[400px] rounded-full blur-[100px] transition-all duration-700"
             style={{
               backgroundColor: hoveredTeamUI
-                ? `${
-                    teamColors[
-                      teamsUI.find((t) => t.code === hoveredTeamUI)?.name ||
-                        ""
-                    ]
-                  }18`
+                ? `${teamColors[
+                teamsUI.find((t) => t.code === hoveredTeamUI)?.name ||
+                ""
+                ]
+                }18`
                 : `${activeColor}18`,
             }}
           />
@@ -993,11 +990,10 @@ export default function Home() {
                     onClick={() => setSelectedTeamUI(team.code)}
                     onMouseEnter={() => setHoveredTeamUI(team.code)}
                     onMouseLeave={() => setHoveredTeamUI(null)}
-                    className={`relative flex flex-col items-center justify-center gap-1.5 px-1 py-2.5 sm:py-4 rounded-xl sm:rounded-2xl transition-all duration-300 overflow-hidden w-full ${
-                      active
-                        ? "border"
-                        : "border border-white/80 hover:border-white/90"
-                    } bg-white/60 backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]`}
+                    className={`relative flex flex-col items-center justify-center gap-1.5 px-1 py-2.5 sm:py-4 rounded-xl sm:rounded-2xl transition-all duration-300 overflow-hidden w-full ${active
+                      ? "border"
+                      : "border border-white/80 hover:border-white/90"
+                      } bg-white/60 backdrop-blur-xl shadow-[0_4px_16px_rgba(0,0,0,0.06)]`}
                     style={{
                       borderColor: active ? activeColor : "",
                       background: active
@@ -1006,14 +1002,13 @@ export default function Home() {
                       transform: active
                         ? "translateY(-4px)"
                         : isHovered
-                        ? "translateY(-2px)"
-                        : undefined,
+                          ? "translateY(-2px)"
+                          : undefined,
                     }}
                   >
                     <div
-                      className={`absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 transition-opacity duration-300 ${
-                        isHovered || active ? "opacity-[0.06]" : ""
-                      }`}
+                      className={`absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 transition-opacity duration-300 ${isHovered || active ? "opacity-[0.06]" : ""
+                        }`}
                     >
                       <img
                         src={teamLogos[team.name]}
@@ -1041,9 +1036,8 @@ export default function Home() {
                       {team.code}
                     </div>
                     <span
-                      className={`text-[9px] sm:text-[10px] font-medium tracking-[0.02em] transition-colors duration-300 text-center truncate w-full px-0.5 ${
-                        active ? "font-bold" : "text-gray-500"
-                      }`}
+                      className={`text-[9px] sm:text-[10px] font-medium tracking-[0.02em] transition-colors duration-300 text-center truncate w-full px-0.5 ${active ? "font-bold" : "text-gray-500"
+                        }`}
                       style={{ color: active ? activeColor : "" }}
                     >
                       {team.code}
@@ -1111,17 +1105,15 @@ export default function Home() {
             <button
               disabled={!isFormValid}
               onClick={startBriefingFlow}
-              className={`flex-1 py-4 rounded-2xl text-[14px] sm:text-[15px] font-semibold flex items-center justify-center gap-2 transition-all duration-500 ${
-                isFormValid
-                  ? "text-white hover:brightness-110 active:scale-[0.98] shadow-lg shadow-black/20"
-                  : "bg-black/[0.05] text-gray-400 cursor-not-allowed border border-black/[0.06]"
-              }`}
+              className={`flex-1 py-4 rounded-2xl text-[14px] sm:text-[15px] font-semibold flex items-center justify-center gap-2 transition-all duration-500 ${isFormValid
+                ? "text-white hover:brightness-110 active:scale-[0.98] shadow-lg shadow-black/20"
+                : "bg-black/[0.05] text-gray-400 cursor-not-allowed border border-black/[0.06]"
+                }`}
               style={{ backgroundColor: isFormValid ? activeColor : "" }}
             >
               <Zap
-                className={`w-4 h-4 ${
-                  isFormValid ? "animate-pulse text-white" : "opacity-30"
-                }`}
+                className={`w-4 h-4 ${isFormValid ? "animate-pulse text-white" : "opacity-30"
+                  }`}
               />
               {isFormValid ? "Start Auction." : "Awaiting Signatures"}
             </button>
@@ -1216,13 +1208,13 @@ export default function Home() {
           </div>
 
           <GlowingCards
-          enableGlow={true}
-          glowRadius={30}
-          glowOpacity={0.6}
-          animationDuration={400}
-          gap="0.75rem"
-          layoutClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
-          className="mb-5 sm:mb-8"
+            enableGlow={true}
+            glowRadius={30}
+            glowOpacity={0.6}
+            animationDuration={400}
+            gap="0.75rem"
+            layoutClassName="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+            className="mb-5 sm:mb-8"
           >
             {[
               {
@@ -1254,39 +1246,37 @@ export default function Home() {
                 desc: "Built by a fan, for the fans. Your progress now saves automatically — close the tab anytime and resume later from your profile.",
               },
             ].map(({ icon: Icon, color, glow, title, desc }) => (
-            <GlowingCard
-            key={title}
-            glowColor={glow}
-            className={`${glass} p-4 sm:p-6 rounded-xl sm:rounded-[24px] hover:bg-white/70 transition-all duration-300 text-left flex flex-row sm:flex-col items-start gap-4 sm:gap-0 sm:justify-between`}
-            >
-              <div
-              className={`w-8 h-8 sm:w-10 sm:h-10 border rounded-lg sm:rounded-xl flex items-center justify-center sm:mb-5 shrink-0 ${
-                color === "amber"
-                ? "bg-amber-50 border-amber-200"
-                : color === "red"
-                ? "bg-red-50 border-red-100"
-                : "bg-blue-50 border-blue-100"
-              }`} 
+              <GlowingCard
+                key={title}
+                glowColor={glow}
+                className={`${glass} p-4 sm:p-6 rounded-xl sm:rounded-[24px] hover:bg-white/70 transition-all duration-300 text-left flex flex-row sm:flex-col items-start gap-4 sm:gap-0 sm:justify-between`}
               >
-                <Icon
-                className={`w-4 h-4 sm:w-5 sm:h-5 ${
-                color === "amber"
-                ? "text-amber-500"
-                : color === "red"
-                ? "text-red-400"
-                : "text-blue-400"
-              }`}
-              />
-              </div>
-              <div className="min-w-0 flex-1 sm:mt-1">
-                <h3 className="text-[11px] font-bold tracking-widest uppercase text-gray-800 mb-1 sm:mb-2">
-                  {title}
+                <div
+                  className={`w-8 h-8 sm:w-10 sm:h-10 border rounded-lg sm:rounded-xl flex items-center justify-center sm:mb-5 shrink-0 ${color === "amber"
+                    ? "bg-amber-50 border-amber-200"
+                    : color === "red"
+                      ? "bg-red-50 border-red-100"
+                      : "bg-blue-50 border-blue-100"
+                    }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 sm:w-5 sm:h-5 ${color === "amber"
+                      ? "text-amber-500"
+                      : color === "red"
+                        ? "text-red-400"
+                        : "text-blue-400"
+                      }`}
+                  />
+                </div>
+                <div className="min-w-0 flex-1 sm:mt-1">
+                  <h3 className="text-[11px] font-bold tracking-widest uppercase text-gray-800 mb-1 sm:mb-2">
+                    {title}
                   </h3>
                   <p className="text-gray-500 text-xs leading-relaxed font-medium">
                     {desc}
                   </p>
-              </div>
-            </GlowingCard>
+                </div>
+              </GlowingCard>
             ))}
           </GlowingCards>
 
@@ -1427,17 +1417,17 @@ export default function Home() {
     player?.role === "Batsman"
       ? "bg-blue-100 text-blue-700 border border-blue-200"
       : player?.role === "Bowler"
-      ? "bg-red-100 text-red-700 border border-red-200"
-      : player?.role === "All-rounder"
-      ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
-      : "bg-amber-100 text-amber-700 border border-amber-200";
+        ? "bg-red-100 text-red-700 border border-red-200"
+        : player?.role === "All-rounder"
+          ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+          : "bg-amber-100 text-amber-700 border border-amber-200";
 
   const ratingBarColor =
     player?.rating >= 92
       ? "#22c55e"
       : player?.rating >= 85
-      ? "#f59e0b"
-      : "#ef4444";
+        ? "#f59e0b"
+        : "#ef4444";
 
   return (
     <>
@@ -1597,11 +1587,10 @@ export default function Home() {
         <div className="max-w-[1400px] mx-auto flex gap-3">
           {/* Scout sidebar */}
           <div
-            className={`w-[200px] flex-col overflow-hidden rounded-2xl hidden lg:flex ${
-              mobileTab === "scout"
-                ? "!flex fixed inset-0 z-40 w-full h-full rounded-none border-0 pb-20"
-                : ""
-            } ${glass}`}
+            className={`w-[200px] flex-col overflow-hidden rounded-2xl hidden lg:flex ${mobileTab === "scout"
+              ? "!flex fixed inset-0 z-40 w-full h-full rounded-none border-0 pb-20"
+              : ""
+              } ${glass}`}
             style={{
               height: mobileTab === "scout" ? "100dvh" : "79vh",
               padding: "16px",
@@ -1644,9 +1633,8 @@ export default function Home() {
                           return (
                             <div
                               key={i}
-                              className={`flex items-center justify-between py-1.5 border-b border-black/[0.05] ${
-                                isPlayerSold ? "opacity-40" : ""
-                              }`}
+                              className={`flex items-center justify-between py-1.5 border-b border-black/[0.05] ${isPlayerSold ? "opacity-40" : ""
+                                }`}
                             >
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <span className="text-[10px] text-gray-600 font-medium truncate">
@@ -1664,11 +1652,10 @@ export default function Home() {
                                   className="transition-transform active:scale-125 flex-shrink-0 ml-1"
                                 >
                                   <Star
-                                    className={`w-3 h-3 ${
-                                      favorites.includes(p.name)
-                                        ? "text-amber-500 fill-amber-500"
-                                        : "text-gray-300 hover:text-gray-500"
-                                    }`}
+                                    className={`w-3 h-3 ${favorites.includes(p.name)
+                                      ? "text-amber-500 fill-amber-500"
+                                      : "text-gray-300 hover:text-gray-500"
+                                      }`}
                                   />
                                 </button>
                               ) : (
@@ -1685,9 +1672,8 @@ export default function Home() {
           </div>
 
           <div
-            className={`flex-1 flex-col items-center justify-center gap-3 hidden lg:flex ${
-              mobileTab === "auction" ? "!flex" : ""
-            }`}
+            className={`flex-1 flex-col items-center justify-center gap-3 hidden lg:flex ${mobileTab === "auction" ? "!flex" : ""
+              }`}
           >
             {auctionEnded ? (
               <div
@@ -1728,8 +1714,8 @@ export default function Home() {
                     boxShadow: isFavoriteActive
                       ? `0 0 0 3px #fef3c7, 0 20px 60px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.9)`
                       : currentBidder
-                      ? `0 0 0 2px ${teamColors[currentBidder]}30, 0 20px 60px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)`
-                      : `0 20px 60px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)`,
+                        ? `0 0 0 2px ${teamColors[currentBidder]}30, 0 20px 60px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)`
+                        : `0 20px 60px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)`,
                   }}
                 >
                   {isFavoriteActive && (
@@ -1791,11 +1777,10 @@ export default function Home() {
                       background: currentBidder
                         ? `${teamColors[currentBidder]}0f`
                         : "rgba(0,0,0,0.03)",
-                      border: `1px solid ${
-                        currentBidder
-                          ? `${teamColors[currentBidder]}30`
-                          : "rgba(0,0,0,0.06)"
-                      }`,
+                      border: `1px solid ${currentBidder
+                        ? `${teamColors[currentBidder]}30`
+                        : "rgba(0,0,0,0.06)"
+                        }`,
                     }}
                   >
                     {currentBidder && (
@@ -1827,16 +1812,16 @@ export default function Home() {
                         currentBidder === userTeam?.name
                           ? "linear-gradient(135deg, #d1fae5, #a7f3d0)"
                           : currentBidder
-                          ? `linear-gradient(135deg, ${teamColors[currentBidder]}, ${teamColors[currentBidder]}cc)`
-                          : "linear-gradient(135deg, #f59e0b, #ea580c)",
+                            ? `linear-gradient(135deg, ${teamColors[currentBidder]}, ${teamColors[currentBidder]}cc)`
+                            : "linear-gradient(135deg, #f59e0b, #ea580c)",
                       color:
                         currentBidder === userTeam?.name ? "#065f46" : "#fff",
                       boxShadow:
                         currentBidder === userTeam?.name
                           ? "none"
                           : currentBidder
-                          ? `0 10px 30px ${teamColors[currentBidder]}44`
-                          : "0 10px 30px rgba(245,158,11,0.45)",
+                            ? `0 10px 30px ${teamColors[currentBidder]}44`
+                            : "0 10px 30px rgba(245,158,11,0.45)",
                       cursor:
                         currentBidder === userTeam?.name
                           ? "not-allowed"
@@ -1847,9 +1832,9 @@ export default function Home() {
                     {currentBidder === userTeam?.name
                       ? "✅ You're Leading"
                       : `Bid ₹${(
-                          bid +
-                          (bid >= 20 ? 1 : bid >= 10 ? 0.5 : 0.25)
-                        ).toFixed(2)} Cr`}
+                        bid +
+                        (bid >= 20 ? 1 : bid >= 10 ? 0.5 : 0.25)
+                      ).toFixed(2)} Cr`}
                   </button>
                 </div>
 
@@ -1873,23 +1858,20 @@ export default function Home() {
                     {commentary.map((line, idx) => (
                       <div
                         key={idx}
-                        className={`flex items-start gap-2 transition-all duration-300 ${
-                          idx === 0 ? "" : "opacity-40"
-                        }`}
+                        className={`flex items-start gap-2 transition-all duration-300 ${idx === 0 ? "" : "opacity-40"
+                          }`}
                       >
                         <span
-                          className={`text-[8px] mt-0.5 flex-shrink-0 ${
-                            idx === 0 ? "text-amber-600" : "text-gray-400"
-                          }`}
+                          className={`text-[8px] mt-0.5 flex-shrink-0 ${idx === 0 ? "text-amber-600" : "text-gray-400"
+                            }`}
                         >
                           {idx === 0 ? "▶" : "•"}
                         </span>
                         <p
-                          className={`leading-[1.4] flex-1 ${
-                            idx === 0
-                              ? "text-[11px] font-medium text-gray-800"
-                              : "text-[10px] text-gray-500"
-                          }`}
+                          className={`leading-[1.4] flex-1 ${idx === 0
+                            ? "text-[11px] font-medium text-gray-800"
+                            : "text-[10px] text-gray-500"
+                            }`}
                         >
                           {line}
                         </p>
@@ -1902,11 +1884,10 @@ export default function Home() {
           </div>
 
           <div
-            className={`w-[200px] overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl hidden lg:block ${
-              mobileTab === "squad"
-                ? "!block fixed inset-0 z-40 w-full rounded-none border-0 pb-20 overflow-y-auto"
-                : ""
-            } ${glass}`}
+            className={`w-[200px] overflow-y-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-2xl hidden lg:block ${mobileTab === "squad"
+              ? "!block fixed inset-0 z-40 w-full rounded-none border-0 pb-20 overflow-y-auto"
+              : ""
+              } ${glass}`}
             style={{
               height: mobileTab === "squad" ? "100dvh" : "79vh",
               padding: "16px",
@@ -1971,15 +1952,14 @@ export default function Home() {
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
-                      p.role === "Batsman"
-                        ? "bg-blue-500"
-                        : p.role === "Bowler"
+                    className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${p.role === "Batsman"
+                      ? "bg-blue-500"
+                      : p.role === "Bowler"
                         ? "bg-red-500"
                         : p.role === "All-rounder"
-                        ? "bg-emerald-500"
-                        : "bg-amber-500"
-                    }`}
+                          ? "bg-emerald-500"
+                          : "bg-amber-500"
+                      }`}
                   />
                   <span className="text-[10px] text-gray-700 truncate">
                     {p.name}
@@ -2007,14 +1987,12 @@ export default function Home() {
               <button
                 key={id}
                 onClick={() => setMobileTab(id)}
-                className={`flex-1 flex flex-col items-center gap-1 py-3 text-[9px] font-bold uppercase tracking-widest transition-colors ${
-                  mobileTab === id ? "text-amber-600" : "text-gray-400"
-                }`}
+                className={`flex-1 flex flex-col items-center gap-1 py-3 text-[9px] font-bold uppercase tracking-widest transition-colors ${mobileTab === id ? "text-amber-600" : "text-gray-400"
+                  }`}
               >
                 <Icon
-                  className={`w-5 h-5 ${
-                    mobileTab === id ? "text-amber-500" : "text-gray-400"
-                  }`}
+                  className={`w-5 h-5 ${mobileTab === id ? "text-amber-500" : "text-gray-400"
+                    }`}
                 />
                 {label}
               </button>
@@ -2097,11 +2075,10 @@ export default function Home() {
               {currentBidder || "Unsold"}
             </p>
             <div
-              className={`text-[28px] font-black tabular-nums ${
-                soldPlayer.price === "UNSOLD"
-                  ? "text-red-500"
-                  : "text-emerald-600"
-              }`}
+              className={`text-[28px] font-black tabular-nums ${soldPlayer.price === "UNSOLD"
+                ? "text-red-500"
+                : "text-emerald-600"
+                }`}
             >
               {soldPlayer.price === "UNSOLD"
                 ? "❌ UNSOLD"
@@ -2243,9 +2220,8 @@ export default function Home() {
                             alt=""
                           />
                           <span
-                            className={`text-[12px] font-semibold ${
-                              team.isUser ? "text-amber-600" : "text-gray-800"
-                            }`}
+                            className={`text-[12px] font-semibold ${team.isUser ? "text-amber-600" : "text-gray-800"
+                              }`}
                           >
                             {team.name}
                           </span>
@@ -2340,20 +2316,18 @@ export default function Home() {
                 return (
                   <div
                     key={idx}
-                    className={`flex justify-between items-center px-4 py-3 rounded-2xl border transition-all ${
-                      met
-                        ? "bg-emerald-50 border-emerald-200"
-                        : "bg-black/[0.03] border-black/[0.06]"
-                    }`}
+                    className={`flex justify-between items-center px-4 py-3 rounded-2xl border transition-all ${met
+                      ? "bg-emerald-50 border-emerald-200"
+                      : "bg-black/[0.03] border-black/[0.06]"
+                      }`}
                   >
                     <span className="text-[12px] font-medium text-gray-700">
                       {item.label}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`text-[20px] font-black tabular-nums ${
-                          met ? "text-emerald-600" : "text-amber-500"
-                        }`}
+                        className={`text-[20px] font-black tabular-nums ${met ? "text-emerald-600" : "text-amber-500"
+                          }`}
                       >
                         {item.count}
                       </span>
