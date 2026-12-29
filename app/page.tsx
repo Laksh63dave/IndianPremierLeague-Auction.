@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import dynamic from "next/dynamic";
 import {
   Zap,
   Trophy,
@@ -16,12 +17,133 @@ import {
   Briefcase,
   Boxes,
   User,
+  Crown,
+  Pause,
+  Play,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  Send,
+  Eye,
+  Download,
+  ArrowLeftRight,
+  Shield,
+  Check,
+  X,
 } from "lucide-react";
 import playersData from "@/players";
-import { useAuth, seededShuffle, type GameSession } from "@/useAuth";
-import AuthScreen from "./AuthScreen";
+import { useAuth, seededShuffle, type GameSession, type GameHistory } from "@/useAuth";
 import ProfileModal from "./ProfileModal";
-import { GlowingCards, GlowingCard } from "@/components/lightswind/glowing-cards"
+import { getSocket, getClientId } from "@/lib/socket";
+import { GlowingCards, GlowingCard } from "@/components/lightswind/glowing-cards";
+import {
+  ClaimPhaseOverlay,
+  RtmModal,
+  TradeWindowModal,
+} from "@/components/MultiplayerPhases";
+
+const MultiplayerModal = dynamic(() => import("@/components/MultiplayerModal"), {
+  ssr: false,
+});
+const TournamentModal = dynamic(() => import("@/components/TournamentModal"), {
+  ssr: false,
+});
+const SquadCardModal = dynamic(() => import("@/components/SquadCardModal"), {
+  ssr: false,
+});
+
+function hapticPulse(pattern: number | number[]) {
+  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    try {
+      navigator.vibrate(pattern);
+    } catch {
+      // Ignore unsupported devices
+    }
+  }
+}
+
+let sharedAudioCtx: AudioContext | null = null;
+
+function getAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
+    sharedAudioCtx = new AudioCtx();
+  }
+  if (sharedAudioCtx.state === "suspended") {
+    sharedAudioCtx.resume().catch(() => { });
+  }
+  return sharedAudioCtx;
+}
+
+function playAuctionSound(kind: "tick" | "gavel" | "bid", muted: boolean) {
+  if (muted || typeof window === "undefined") return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (kind === "tick") {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    } else if (kind === "bid") {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(680, now + 0.07);
+      gain.gain.setValueAtTime(0.05, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } else if (kind === "gavel") {
+      [0, 0.14].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(190, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(85, now + offset + 0.11);
+        gain.gain.setValueAtTime(0.14, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.13);
+      });
+    }
+  } catch {
+    // Ignore autoplay blocks
+  }
+}
+
+function getNextIncrement(currentBid: number) {
+  if (currentBid >= 20) return 1;
+  if (currentBid >= 10) return 0.5;
+  return 0.25;
+}
+
+function getMaxSafeBid(team: { purse: number; squad: any[] } | undefined | null) {
+  if (!team) return 0;
+  const slotsAfterThis = Math.max(0, 11 - ((team.squad?.length || 0) + 1));
+  return +(Math.max(0, team.purse - slotsAfterThis * 0.2)).toFixed(2);
+}
+
+function formatCr(val: number | undefined | null) {
+  const num = Number(val ?? 0);
+  return Number.isFinite(num) ? +num.toFixed(2) : 0;
+}
 
 const fontStyle = {
   fontFamily:
@@ -71,54 +193,54 @@ const teamMottos: Record<string, string> = {
 
 const teamSoldAnthems: Record<string, string[]> = {
   "Mumbai Indians": [
-    "joins the Paltan! #AalaRe 💙",
-    "is officially blue and gold! #MumbaiIndians 👑",
-    "heads straight into the Wankhede fortress! #DilKholKe ⚡",
+    "joins the Paltan! #AalaRe",
+    "is officially blue and gold! #MumbaiIndians",
+    "heads straight into the Wankhede fortress! #DilKholKe",
   ],
   "Chennai Super Kings": [
-    "enters the Yellow Den! #WhistlePodu 💛",
-    "joins the Thala brigade! #Yellove 🦁",
-    "is now locked into the Super Kings dynasty! #CSK 👑",
+    "enters the Yellow Den! #WhistlePodu",
+    "joins the Thala brigade! #Yellove",
+    "is now locked into the Super Kings dynasty! #CSK",
   ],
   "Royal Challengers Bangalore": [
-    "joins the Bold Brigade! #PlayBold ❤️",
-    "is going to rock the Chinnaswamy crowd! #RCB 🚀",
-    "is the newest member of the Red & Gold army! #EeSalaCupNamde 🏆",
+    "joins the Bold Brigade! #PlayBold",
+    "is going to rock the Chinnaswamy crowd! #RCB",
+    "is the newest member of the Red & Gold army! #EeSalaCupNamde",
   ],
   "Kolkata Knight Riders": [
-    "marches into the Knights camp! #KorboLorboJeetbo 💜",
-    "is now part of the purple patch! #AamiKKR ⚔️",
-    "belongs to Eden Gardens now! #KKR 👑",
+    "marches into the Knights camp! #KorboLorboJeetbo",
+    "is now part of the purple patch! #AamiKKR",
+    "belongs to Eden Gardens now! #KKR",
   ],
   "Delhi Capitals": [
-    "joins the Capital Roar! #RoarMacha 💙",
-    "is heading straight to the DC camp! #YehHaiNayiDilli 🐯",
-    "is locked into the Capital squad! #DelhiCapitals ⚡",
+    "joins the Capital Roar! #RoarMacha",
+    "is heading straight to the DC camp! #YehHaiNayiDilli",
+    "is locked into the Capital squad! #DelhiCapitals",
   ],
   "Punjab Kings": [
-    "is now a proud King! #SaddaPunjab ❤️",
-    "joins the Shers of Punjab! #JazbaHaiFranchise 🦁",
-    "is ready to go dynamic for Punjab! #PBKS 🔴",
+    "is now a proud King! #SaddaPunjab",
+    "joins the Shers of Punjab! #JazbaHaiFranchise",
+    "is ready to go dynamic for Punjab! #PBKS",
   ],
   "Rajasthan Royals": [
-    "joins the royal fortress! #HallaBol 💗",
-    "is now a proud Royal! #RajasthanRoyals 👑",
-    "is ready to raise the storm with the pink army! #RR 🐴",
+    "joins the royal fortress! #HallaBol",
+    "is now a proud Royal! #RajasthanRoyals",
+    "is ready to raise the storm with the pink army! #RR",
   ],
   "Sunrisers Hyderabad": [
-    "steps into the Orange Army dawn! #OrangeArmy 🧡",
-    "is ready to unleash the Hyderabad heat! #SRH 🔥",
-    "joins the rising squad of Hyderabad! #PlayWithFire 🦅",
+    "steps into the Orange Army dawn! #OrangeArmy",
+    "is ready to unleash the Hyderabad heat! #SRH",
+    "joins the rising squad of Hyderabad! #PlayWithFire",
   ],
   "Gujarat Titans": [
-    "is officially a Titan! #AavaDe 💙",
-    "joins the ultimate gritty crew of Gujarat! #GujaratTitans⚡",
-    "is ready to display character for the Titans! #AmeTitans 👑",
+    "is officially a Titan! #AavaDe",
+    "joins the ultimate gritty crew of Gujarat! #GujaratTitans",
+    "is ready to display character for the Titans! #AmeTitans",
   ],
   "Lucknow Super Giants": [
-    "joins the Giants squad! #GazabAndaz 💗",
-    "is heading to Lucknow to bring the storm! #LSG 🚀",
-    "is locked into the Super Giants universe! #LucknowSuperGiants 🌟",
+    "joins the Giants squad! #GazabAndaz",
+    "is heading to Lucknow to bring the storm! #LSG",
+    "is locked into the Super Giants universe! #LucknowSuperGiants",
   ],
 };
 
@@ -162,7 +284,10 @@ const CircularTimerSm = ({
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
           style={{
-            transition: "stroke-dashoffset 1s linear, stroke 0.3s ease",
+            transition:
+              timer >= maxTime
+                ? "none"
+                : "stroke-dashoffset 1s linear, stroke 0.3s ease",
           }}
         />
       </svg>
@@ -182,13 +307,33 @@ const CircularTimerSm = ({
 };
 
 function buildPlayerPool(seed: string) {
+  const legends = seededShuffle(
+    playersData.filter((p) => (p.style || "").includes("(Legend)")),
+    seed + "Legends"
+  ).map((p) => ({ ...p, set: "Legends" }));
+  const activePool = playersData.filter((p) => !(p.style || "").includes("(Legend)"));
+
+  const marqueeAll = seededShuffle(
+    activePool.filter((p) => p.rating >= 95 && p.base >= 2),
+    seed + "Marquee"
+  ).slice(0, 12);
+  const marquee1 = marqueeAll.slice(0, 6).map((p) => ({ ...p, set: "Marquee 1" }));
+  const marquee2 = marqueeAll.slice(6).map((p) => ({ ...p, set: "Marquee 2" }));
+  const marqueeNames = new Set(marqueeAll.map((p) => p.name));
+
+  const remaining = activePool.filter((p) => !marqueeNames.has(p.name));
   const roleOrder = ["Batsman", "Wicketkeeper", "All-rounder", "Bowler"];
-  return roleOrder.flatMap((role) =>
-    seededShuffle(
-      playersData.filter((p) => p.role === role),
-      seed + role
-    )
-  );
+  const rest = roleOrder.flatMap((role) => {
+    const byRole = remaining.filter((p) => p.role === role);
+    const elite = seededShuffle(byRole.filter((p) => p.rating >= 90), seed + role + "E");
+    const mid = seededShuffle(
+      byRole.filter((p) => p.rating >= 82 && p.rating < 90),
+      seed + role + "M"
+    );
+    const value = seededShuffle(byRole.filter((p) => p.rating < 82), seed + role + "V");
+    return [...elite, ...mid, ...value].map((p) => ({ ...p, set: role }));
+  });
+  return [...marquee1, ...marquee2, ...rest, ...legends];
 }
 
 export default function Home() {
@@ -235,10 +380,9 @@ export default function Home() {
   const {
     user: authUser,
     loading: authLoading,
-    signInWithEmail,
-    signUpWithEmail,
-    signInWithGoogle,
+    updateLocalName,
     createGameSession,
+    saveMultiplayerSession,
     updateGameSession,
     fetchSessionById,
   } = useAuth();
@@ -252,8 +396,104 @@ export default function Home() {
   const [countdownNum, setCountdownNum] = useState(3);
   const [auctionStarted, setAuctionStarted] = useState(false);
   const [showMultiplayerAlert, setShowMultiplayerAlert] = useState(false);
+  const [showMultiplayerModal, setShowMultiplayerModal] = useState(false);
+  const [isMultiplayer, setIsMultiplayer] = useState(false);
+  const [multiplayerRoom, setMultiplayerRoom] = useState<any | null>(null);
+  const [guestMode, setGuestMode] = useState(false);
+  const [inviteRoomCode, setInviteRoomCode] = useState("");
+  const [isHost, setIsHost] = useState(false);
+  const [isSpectator, setIsSpectator] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [roomMaxTimer, setRoomMaxTimer] = useState(10);
+  const [passedTeams, setPassedTeams] = useState<string[]>([]);
+  const [auctionHighlights, setAuctionHighlights] = useState<any>(null);
+  const [isAcceleratedRound, setIsAcceleratedRound] = useState(false);
+  const [feedTab, setFeedTab] = useState<"feed" | "chat">("feed");
+  const [chatMessages, setChatMessages] = useState<
+    { id: string; senderName: string; teamCode: string; text: string; timestamp: number }[]
+  >([]);
+  const [chatInput, setChatInput] = useState("");
+  const [soundMuted, setSoundMuted] = useState(false);
+  const [activeReactions, setActiveReactions] = useState<
+    { id: string; senderName: string; teamCode: string; reaction: string }[]
+  >([]);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showTournamentModal, setShowTournamentModal] = useState(false);
+  const [showSquadCardModal, setShowSquadCardModal] = useState(false);
+  const [isClaiming, setIsClaiming] = useState(false);
+  const [claimTimer, setClaimTimer] = useState(60);
+  const [claims, setClaims] = useState<Record<string, string>>({});
+  const [rtmState, setRtmState] = useState<any | null>(null);
+  const [isTrading, setIsTrading] = useState(false);
+  const [tradeTimer, setTradeTimer] = useState(300);
+  const [trades, setTrades] = useState<any[]>([]);
+  const [historyTournamentOverride, setHistoryTournamentOverride] = useState<{
+    userTeam: any;
+    allTeams: any[];
+  } | null>(null);
   const [isResuming, setIsResuming] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sellingRef = useRef(false);
+  const bidInFlightRef = useRef(false);
+  const singlePlayerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setIntroTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const countdownIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const myTeamCodeRef = useRef("");
+  const myTeamNameRef = useRef<string | null>(null);
+  const isSpectatorRef = useRef(false);
+  const multiplayerRoomRef = useRef<any | null>(null);
+  const playerNameRef = useRef("");
+
+  const handleProfileNameChange = (newName: string) => {
+    setPlayerName(newName);
+    playerNameRef.current = newName;
+  };
+
+  const handleOpenTournamentFromHistory = (game: GameHistory) => {
+    const savedTeams =
+      game.teams_json && game.teams_json.length > 0
+        ? game.teams_json.map((t: any) => ({
+          ...t,
+          isUser: t.name === game.team_name,
+        }))
+        : [
+          {
+            name: game.team_name,
+            color: teamColors[game.team_name],
+            purse: game.final_purse,
+            squad: game.squad_json || [],
+            isUser: true,
+          },
+        ];
+    const savedUserTeam =
+      savedTeams.find((t: any) => t.name === game.team_name) || {
+        name: game.team_name,
+        color: teamColors[game.team_name],
+        purse: game.final_purse,
+        squad: game.squad_json || [],
+        isUser: true,
+      };
+    setHistoryTournamentOverride({ userTeam: savedUserTeam, allTeams: savedTeams });
+    setShowProfileModal(false);
+    setShowTournamentModal(true);
+  };
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    toastTimeoutRef.current = setTimeout(() => setToastMsg(null), 2600);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+      if (singlePlayerTimeoutRef.current) clearTimeout(singlePlayerTimeoutRef.current);
+      if (setIntroTimeoutRef.current) clearTimeout(setIntroTimeoutRef.current);
+      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+    };
+  }, []);
 
   const [, setSeed] = useState<string>("");
   const [players, setPlayers] = useState<any[]>([]);
@@ -280,7 +520,7 @@ export default function Home() {
     "auction"
   );
   const [commentary, setCommentary] = useState<string[]>([
-    "🎙️ Welcome to the IPL 2026 Mega Auction room! The auctioneer has taken the podium. Raise your paddles, captains.",
+    "Welcome to the IPL 2026 Mega Auction room. The auctioneer has taken the podium.",
   ]);
 
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -305,7 +545,7 @@ export default function Home() {
       "Stakes are getting high! {bidder} stakes a claim at ₹{bid} Cr.",
     ],
     snipe: [
-      "🚨 CRUNCH TIME! A dramatic late push by {bidder} at ₹{bid} Cr with just {timer}s left!",
+      "CRUNCH TIME! A dramatic late push by {bidder} at ₹{bid} Cr with just {timer}s left!",
       "OH! A massive tactical snipe by {bidder} right on the clock!",
       "Unbelievable drama! Just as the gavel was rising, {bidder} sneaks in at ₹{bid} Cr!",
     ],
@@ -315,12 +555,12 @@ export default function Home() {
       "Power move by {bidder}! They are refusing to let anyone else breathe in this set.",
     ],
     sold: [
-      "🔨 HAMMER DOWN! {player} {anthem} (₹{bid} Cr)",
+      "HAMMER DOWN! {player} {anthem} (₹{bid} Cr)",
       "SOLD! {player} officially {anthem} for ₹{bid} Cr!",
       "It's locked in! {player} {anthem} at a final price of ₹{bid} Cr.",
     ],
     unsold: [
-      "❌ Silence in the room... {player} goes completely unsold at ₹{base} Cr.",
+      "Silence in the room... {player} goes completely unsold at ₹{base} Cr.",
       "No takers. {player} returns to the deck completely unsold.",
       "The hammer falls. {player} remains unsold for this round.",
     ],
@@ -341,9 +581,17 @@ export default function Home() {
   };
 
   const toggleFavorite = (name: string) => {
-    setFavorites((prev) =>
-      prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]
-    );
+    setFavorites((prev) => {
+      const next = prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name];
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("auction_favorites_v1", JSON.stringify(next));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return next;
+    });
   };
 
   const canAddPlayer = (team: any, player: any) => {
@@ -361,7 +609,8 @@ export default function Home() {
   });
 
   const filteredPool = useMemo(() => {
-    const filtered = playersData.filter((p) =>
+    const sourcePool = isMultiplayer && players.length > 0 ? players : playersData;
+    const filtered = sourcePool.filter((p) =>
       p.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
     return {
@@ -370,7 +619,7 @@ export default function Home() {
       AllRounders: filtered.filter((p) => p.role === "All-rounder"),
       Bowlers: filtered.filter((p) => p.role === "Bowler"),
     };
-  }, [searchTerm]);
+  }, [searchTerm, isMultiplayer, players]);
 
   const saveSnapshot = (overrides?: {
     teamsSnapshot?: any[];
@@ -402,7 +651,7 @@ export default function Home() {
   };
 
   useEffect(() => {
-    if (!selectedTeam || isResuming) return;
+    if (!selectedTeam || isResuming || isMultiplayer) return;
     const initTeams = iplTeams.map((t) => ({
       name: t,
       purse: 120,
@@ -410,19 +659,646 @@ export default function Home() {
       isUser: t === selectedTeam,
     }));
     setTeams(initTeams);
-  }, [selectedTeam]);
+  }, [selectedTeam, isMultiplayer]);
+
+  const soundMutedRef = useRef(false);
+  useEffect(() => {
+    soundMutedRef.current = soundMuted;
+  }, [soundMuted]);
 
   useEffect(() => {
-    if (!auctionStarted || auctionEnded || showSetIntro) return;
-    if (timer === 0) {
+    myTeamCodeRef.current = selectedTeamUI;
+    myTeamNameRef.current = selectedTeam;
+    isSpectatorRef.current = isSpectator;
+    multiplayerRoomRef.current = multiplayerRoom;
+    playerNameRef.current = playerName;
+  }, [selectedTeamUI, selectedTeam, isSpectator, multiplayerRoom, playerName]);
+
+  const attachUserFlag = (rawTeams: any[]) =>
+    rawTeams.map((t: any) => ({
+      ...t,
+      purse: formatCr(t.purse),
+      isUser:
+        !isSpectatorRef.current &&
+        (t.code === myTeamCodeRef.current ||
+          (myTeamNameRef.current !== null && t.name === myTeamNameRef.current)),
+    }));
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const savedName = localStorage.getItem("auction_captain_name");
+      if (savedName) setPlayerName(savedName);
+      const savedMute = localStorage.getItem("auction_sound_muted");
+      if (savedMute === "true") setSoundMuted(true);
+      const savedFavs = localStorage.getItem("auction_favorites_v1");
+      if (savedFavs) {
+        const parsed = JSON.parse(savedFavs);
+        if (Array.isArray(parsed)) setFavorites(parsed);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const roomParam = params.get("room");
+    if (roomParam) {
+      setInviteRoomCode(roomParam.toUpperCase());
+      setGuestMode(true);
+      setShowMultiplayerModal(true);
+      return;
+    }
+
+    const savedRoomRaw = sessionStorage.getItem("auction_active_room");
+    if (savedRoomRaw) {
+      try {
+        const saved = JSON.parse(savedRoomRaw);
+        if (saved?.roomCode && saved?.clientId) {
+          const socket = getSocket();
+          socket.emit(
+            "room:rejoin",
+            { roomCode: saved.roomCode, clientId: saved.clientId },
+            (res: any) => {
+              if (res?.success && res.liveState && res.room?.status !== "lobby") {
+                setGuestMode(true);
+                handleMultiplayerAuctionStart({
+                  ...res.liveState,
+                  roomCode: res.room.code,
+                  settings: res.room.settings,
+                  hostClientId: res.room.hostClientId,
+                  myTeamCode: res.player?.teamCode || saved.teamCode,
+                  myPlayerName: res.player?.playerName || saved.playerName,
+                  isHost: res.room.hostClientId === saved.clientId,
+                  isSpectator: !!res.isSpectator,
+                  clientId: saved.clientId,
+                });
+              } else if (!res?.success) {
+                sessionStorage.removeItem("auction_active_room");
+              }
+            }
+          );
+        }
+      } catch {
+        sessionStorage.removeItem("auction_active_room");
+      }
+    }
+  }, []);
+
+  const handleMultiplayerAuctionStart = (payload: any) => {
+    const roomCode = payload.roomCode || payload.code || "";
+    const myCode = payload.myTeamCode || selectedTeamUI || "MI";
+    const myName = payload.myPlayerName || playerName || "Captain";
+    const maxSec = payload.settings?.timerSeconds || 10;
+
+    setIsMultiplayer(true);
+    setMultiplayerRoom({ code: roomCode, settings: payload.settings });
+    setIsHost(!!payload.isHost);
+    setIsSpectator(!!payload.isSpectator);
+    setIsPaused(!!payload.paused);
+    setRoomMaxTimer(maxSec);
+    setPassedTeams(payload.passedTeams || []);
+    setAuctionHighlights(payload.highlights || null);
+    setIsAcceleratedRound(!!payload.isAcceleratedRound);
+    if (payload.chatMessages) setChatMessages(payload.chatMessages);
+
+    setPlayers(payload.playerPool || []);
+    setIndex(payload.currentIndex || 0);
+    setBid(payload.bid || payload.player?.base || 2);
+    setCurrentBidder(payload.currentBidder || null);
+    setHasBid(!!payload.hasBid || !!payload.currentBidder);
+    if (payload.unsoldPlayers) setUnsoldPlayers(payload.unsoldPlayers);
+    if (payload.commentary) setCommentary(payload.commentary);
+
+    setSelectedTeamUI(myCode);
+    setPlayerName(myName);
+    const teamObj = teamsUI.find((t) => t.code === myCode);
+    const resolvedTeamName = teamObj ? teamObj.name : "Mumbai Indians";
+    setSelectedTeam(resolvedTeamName);
+    myTeamCodeRef.current = myCode;
+    myTeamNameRef.current = resolvedTeamName;
+    isSpectatorRef.current = !!payload.isSpectator;
+
+    const updatedTeams = (payload.teams || []).map((t: any) => ({
+      ...t,
+      purse: formatCr(t.purse),
+      isUser: !payload.isSpectator && (t.code === myCode || t.name === resolvedTeamName),
+    }));
+    setTeams(updatedTeams);
+
+    setTimer(typeof payload.timer === "number" ? payload.timer : maxSec);
+    setClaims(payload.claims || {});
+    setClaimTimer(payload.claimTimer || 0);
+    setIsClaiming(
+      payload.status === "claiming" ||
+        (typeof payload.claimTimer === "number" &&
+          payload.claimTimer > 0 &&
+          !payload.player)
+    );
+    setRtmState(payload.rtmState || null);
+    setTrades(payload.trades || []);
+    setTradeTimer(payload.tradeTimer || 0);
+    setIsTrading(payload.status === "trading");
+    setSold(false);
+    setSoldPlayer(null);
+    setShowSetIntro(false);
+    setShowBriefing(false);
+    setIsCountingDown(false);
+    setAuctionEnded(payload.status === "auction_ended" || payload.status === "playing_xi");
+    setShowMultiplayerModal(false);
+    setAuctionStarted(true);
+  };
+
+  const sendReaction = (reaction: string) => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    const socket = getSocket();
+    socket.emit("chat:reaction", {
+      roomCode: multiplayerRoom.code,
+      reaction,
+    });
+  };
+
+  const handlePassBid = () => {
+    if (!isMultiplayer || !multiplayerRoom || sold || isPaused || isSpectator) return;
+    const socket = getSocket();
+    socket.emit("auction:pass", { roomCode: multiplayerRoom.code }, (res: any) => {
+      if (res?.error) showToast(res.error);
+    });
+  };
+
+  const handleTogglePause = () => {
+    if (!isMultiplayer || !multiplayerRoom || !isHost) return;
+    const socket = getSocket();
+    socket.emit("auction:toggle_pause", { roomCode: multiplayerRoom.code });
+  };
+
+  const handleSkipLot = () => {
+    if (!isMultiplayer || !multiplayerRoom || !isHost) return;
+    const socket = getSocket();
+    socket.emit("auction:skip", { roomCode: multiplayerRoom.code });
+  };
+
+  const handleStartUnsoldRound = () => {
+    if (!isMultiplayer || !multiplayerRoom || !isHost) return;
+    const socket = getSocket();
+    socket.emit("auction:start_unsold", { roomCode: multiplayerRoom.code }, (res: any) => {
+      if (res?.error) showToast(res.error);
+    });
+  };
+
+  const handleToggleClaim = (targetName: string) => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    getSocket().emit(
+      "claim:toggle",
+      { roomCode: multiplayerRoom.code, playerName: targetName },
+      (res: any) => {
+        if (res?.error) showToast(res.error);
+      }
+    );
+  };
+
+  const handleStartBiddingFromClaim = () => {
+    if (!isMultiplayer || !multiplayerRoom || !isHost) return;
+    getSocket().emit("claim:finish", { roomCode: multiplayerRoom.code });
+  };
+
+  const handleRtmRespond = (useRtm: boolean) => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    getSocket().emit("rtm:respond", { roomCode: multiplayerRoom.code, useRtm });
+  };
+
+  const handleRtmHike = (hikeAmount: number | null) => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    getSocket().emit(
+      "rtm:hike",
+      { roomCode: multiplayerRoom.code, hikeAmount },
+      (res: any) => {
+        if (res?.error) showToast(res.error);
+      }
+    );
+  };
+
+  const handleRtmMatch = (match: boolean) => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    getSocket().emit("rtm:match", { roomCode: multiplayerRoom.code, match });
+  };
+
+  const handleStartTradeWindow = () => {
+    if (!isMultiplayer || !multiplayerRoom || !isHost) return;
+    getSocket().emit("trade:start_window", { roomCode: multiplayerRoom.code });
+  };
+
+  const handleProposeTrade = (payload: any) => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    getSocket().emit(
+      "trade:propose",
+      { roomCode: multiplayerRoom.code, ...payload },
+      (res: any) => {
+        if (res?.error) showToast(res.error);
+      }
+    );
+  };
+
+  const handleCounterTrade = (payload: any) => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    getSocket().emit(
+      "trade:counter",
+      { roomCode: multiplayerRoom.code, ...payload },
+      (res: any) => {
+        if (res?.error) showToast(res.error);
+      }
+    );
+  };
+
+  const handleRespondTrade = (tradeId: string, accept: boolean) => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    getSocket().emit(
+      "trade:respond",
+      { roomCode: multiplayerRoom.code, tradeId, accept },
+      (res: any) => {
+        if (res?.error) showToast(res.error);
+      }
+    );
+  };
+
+  const handleExtendTrade = () => {
+    if (!isMultiplayer || !multiplayerRoom || !isHost) return;
+    getSocket().emit("trade:extend", { roomCode: multiplayerRoom.code });
+  };
+
+  const handleFinishTrade = () => {
+    if (!isMultiplayer || !multiplayerRoom || !isHost) return;
+    getSocket().emit("trade:finish_window", { roomCode: multiplayerRoom.code });
+  };
+
+  const handleSavePlayingXI = (xiPayload: {
+    xi: string[];
+    captain: string;
+    wicketkeeper: string;
+    impactPlayer: string;
+  }) => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    getSocket().emit("xi:submit", {
+      roomCode: multiplayerRoom.code,
+      ...xiPayload,
+    });
+  };
+
+  const handleSendChat = () => {
+    if (!isMultiplayer || !multiplayerRoom || !chatInput.trim()) return;
+    const socket = getSocket();
+    socket.emit(
+      "chat:message",
+      { roomCode: multiplayerRoom.code, text: chatInput.trim() },
+      (res: any) => {
+        if (res?.success) setChatInput("");
+      }
+    );
+  };
+
+  useEffect(() => {
+    if (!isMultiplayer || !multiplayerRoom) return;
+    const socket = getSocket();
+
+    const handleTimerTick = ({ timer: serverTimer }: { timer: number }) => {
+      setTimer(serverTimer);
+      if (serverTimer > 0 && serverTimer <= 3) {
+        playAuctionSound("tick", soundMutedRef.current);
+      }
+    };
+
+    const handleBidUpdated = (data: {
+      bid: number;
+      bidder: string;
+      bidderName: string;
+      timer: number;
+      commentary: string[];
+      passedTeams?: string[];
+    }) => {
+      setBid(data.bid);
+      setCurrentBidder(data.bidder);
+      setTimer(data.timer);
+      setHasBid(true);
+      if (data.passedTeams) setPassedTeams(data.passedTeams);
+      if (data.commentary) setCommentary(data.commentary);
+      playAuctionSound("bid", soundMutedRef.current);
+      if (data.bidder === myTeamNameRef.current) hapticPulse(12);
+    };
+
+    const handlePlayerSold = (data: {
+      player: any;
+      price: number;
+      winnerTeam: string;
+      winnerName: string;
+      teams: any[];
+      commentary: string[];
+      highlights?: any;
+    }) => {
+      setSold(true);
+      setRtmState(null);
+      setIsPaused(false);
+      setSoldPlayer({ ...data.player, price: data.price });
+      setCurrentBidder(data.winnerTeam);
+      if (data.teams) setTeams(attachUserFlag(data.teams));
+      if (data.commentary) setCommentary(data.commentary);
+      if (data.highlights) setAuctionHighlights(data.highlights);
+      playAuctionSound("gavel", soundMutedRef.current);
+      hapticPulse([25, 35, 25]);
+    };
+
+    const handlePlayerUnsold = (data: {
+      player: any;
+      unsoldPlayers: any[];
+      commentary: string[];
+    }) => {
+      setSold(true);
+      setRtmState(null);
+      setIsPaused(false);
+      setSoldPlayer({ ...data.player, price: "UNSOLD" });
+      setCurrentBidder(null);
+      if (data.unsoldPlayers) setUnsoldPlayers(data.unsoldPlayers);
+      if (data.commentary) setCommentary(data.commentary);
+    };
+
+    const handleSetIntro = (data: { nextSet: string }) => {
+      setSold(false);
+      setSoldPlayer(null);
+      setCurrentSet(data.nextSet);
+      setShowSetIntro(true);
+      if (setIntroTimeoutRef.current) clearTimeout(setIntroTimeoutRef.current);
+      setIntroTimeoutRef.current = setTimeout(() => {
+        setShowSetIntro(false);
+      }, 3100);
+    };
+
+    const handleNextPlayer = (data: {
+      currentIndex: number;
+      player: any;
+      bid: number;
+      teams: any[];
+      passedTeams?: string[];
+    }) => {
+      if (setIntroTimeoutRef.current) {
+        clearTimeout(setIntroTimeoutRef.current);
+        setIntroTimeoutRef.current = null;
+      }
+      setShowSetIntro(false);
+      setSold(false);
+      setSoldPlayer(null);
+      setIsPaused(false);
+      setIndex(data.currentIndex);
+      setBid(formatCr(data.bid));
+      setCurrentBidder(null);
+      setHasBid(false);
+      setPassedTeams(data.passedTeams || []);
+      setTimer(roomMaxTimer);
+      bidInFlightRef.current = false;
+      if (data.teams) setTeams(attachUserFlag(data.teams));
+    };
+
+    const handlePassedUpdated = (data: { passedTeams: string[] }) => {
+      setPassedTeams(data.passedTeams || []);
+    };
+
+    const handlePausedState = (data: { paused: boolean; commentary?: string[] }) => {
+      setIsPaused(!!data.paused);
+      if (data.commentary) setCommentary(data.commentary);
+    };
+
+    const handleAcceleratedStarted = (data: {
+      playerPool: any[];
+      currentIndex: number;
+      player: any;
+      bid: number;
+      teams: any[];
+      commentary: string[];
+      unsoldPlayers: any[];
+    }) => {
+      if (setIntroTimeoutRef.current) {
+        clearTimeout(setIntroTimeoutRef.current);
+        setIntroTimeoutRef.current = null;
+      }
+      setShowSetIntro(false);
+      setAuctionEnded(false);
+      setSold(false);
+      setSoldPlayer(null);
+      setIsPaused(false);
+      setIsAcceleratedRound(true);
+      setPlayers(data.playerPool || []);
+      setIndex(data.currentIndex || 0);
+      setBid(formatCr(data.bid));
+      setCurrentBidder(null);
+      setHasBid(false);
+      setPassedTeams([]);
+      setTimer(roomMaxTimer);
+      bidInFlightRef.current = false;
+      if (data.teams) setTeams(attachUserFlag(data.teams));
+      if (data.unsoldPlayers) setUnsoldPlayers(data.unsoldPlayers);
+      if (data.commentary) setCommentary(data.commentary);
+    };
+
+    const handleAuctionCompleted = (data: {
+      teams: any[];
+      unsoldPlayers: any[];
+      highlights?: any;
+      isAcceleratedRound?: boolean;
+    }) => {
+      if (setIntroTimeoutRef.current) {
+        clearTimeout(setIntroTimeoutRef.current);
+        setIntroTimeoutRef.current = null;
+      }
+      setShowSetIntro(false);
+      setSold(false);
+      setSoldPlayer(null);
+      setIsPaused(false);
+      setAuctionEnded(true);
+      if (data.teams) {
+        const normalized = attachUserFlag(data.teams);
+        setTeams(normalized);
+        if (!isSpectatorRef.current && multiplayerRoomRef.current?.code) {
+          const myFinishedTeam = normalized.find((t: any) => t.isUser);
+          if (myFinishedTeam) {
+            saveMultiplayerSession({
+              roomCode: multiplayerRoomRef.current.code,
+              teamName: myFinishedTeam.name,
+              finalPurse: formatCr(myFinishedTeam.purse),
+              startingPurse: multiplayerRoomRef.current?.settings?.purse ?? 120,
+              squad: myFinishedTeam.squad || [],
+              teamsData: normalized,
+            });
+          }
+        }
+      }
+      if (data.unsoldPlayers) setUnsoldPlayers(data.unsoldPlayers);
+      if (data.highlights) setAuctionHighlights(data.highlights);
+      if (typeof data.isAcceleratedRound === "boolean") {
+        setIsAcceleratedRound(data.isAcceleratedRound);
+      }
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("auction_active_room");
+      }
+    };
+
+    const handleRoomUpdated = (updatedRoom: any) => {
+      const cid = getClientId();
+      if (updatedRoom?.hostClientId) {
+        setIsHost(updatedRoom.hostClientId === cid);
+      }
+    };
+
+    const handleChatMessage = (msg: any) => {
+      setChatMessages((prev) => [...prev.slice(-49), msg]);
+    };
+
+    const handleReactionReceived = (reactionData: any) => {
+      setActiveReactions((prev) => [...prev.slice(-3), reactionData]);
+      setTimeout(() => {
+        setActiveReactions((prev) =>
+          prev.filter((r) => r.id !== reactionData.id)
+        );
+      }, 3000);
+    };
+
+    const handleDisconnect = () => {
+      bidInFlightRef.current = false;
+    };
+
+    const handleClaimTick = ({ claimTimer: ct }: { claimTimer: number }) => {
+      setClaimTimer(ct);
+    };
+
+    const handleClaimsUpdated = (data: {
+      claims: Record<string, string>;
+      teams: any[];
+    }) => {
+      setClaims(data.claims || {});
+      if (data.teams) setTeams(attachUserFlag(data.teams));
+    };
+
+    const handleAuctionStartedLive = (data: any) => {
+      setIsClaiming(false);
+      setRtmState(null);
+      if (data.playerPool) setPlayers(data.playerPool);
+      setIndex(data.currentIndex || 0);
+      setBid(formatCr(data.bid));
+      setCurrentBidder(null);
+      setHasBid(false);
+      setPassedTeams(data.passedTeams || []);
+      if (data.claims) setClaims(data.claims);
+      if (data.teams) setTeams(attachUserFlag(data.teams));
+      if (data.commentary) setCommentary(data.commentary);
+      setTimer(roomMaxTimer);
+    };
+
+    const handleRtmState = (state: any) => {
+      setRtmState(state || null);
+    };
+
+    const handleTradeStarted = (data: {
+      tradeTimer: number;
+      trades: any[];
+      teams: any[];
+    }) => {
+      setIsTrading(true);
+      setTradeTimer(data.tradeTimer ?? 300);
+      if (data.trades) setTrades(data.trades);
+      if (data.teams) setTeams(attachUserFlag(data.teams));
+    };
+
+    const handleTradeTick = ({ tradeTimer: tt }: { tradeTimer: number }) => {
+      setTradeTimer(tt);
+    };
+
+    const handleTradeUpdated = (data: {
+      trades: any[];
+      teams: any[];
+      acceptedTrade?: any;
+      commentary?: string[];
+    }) => {
+      if (data.trades) setTrades(data.trades);
+      if (data.teams) setTeams(attachUserFlag(data.teams));
+      if (data.commentary) setCommentary(data.commentary);
+      if (data.acceptedTrade) {
+        showToast(
+          `Trade completed: ${data.acceptedTrade.fromTeam} and ${data.acceptedTrade.toTeam}`
+        );
+      }
+    };
+
+    const handleTradeEnded = (data: { teams: any[]; trades: any[] }) => {
+      setIsTrading(false);
+      if (data.teams) setTeams(attachUserFlag(data.teams));
+      if (data.trades) setTrades(data.trades);
+      if (!isSpectatorRef.current) {
+        setShowTournamentModal(true);
+      }
+    };
+
+    const handleXiUpdated = (data: { teams: any[] }) => {
+      if (data.teams) setTeams(attachUserFlag(data.teams));
+    };
+
+    socket.on("disconnect", handleDisconnect);
+    socket.on("auction:claim_tick", handleClaimTick);
+    socket.on("auction:claims_updated", handleClaimsUpdated);
+    socket.on("auction:started", handleAuctionStartedLive);
+    socket.on("auction:rtm_state", handleRtmState);
+    socket.on("trade:window_started", handleTradeStarted);
+    socket.on("trade:tick", handleTradeTick);
+    socket.on("trade:updated", handleTradeUpdated);
+    socket.on("trade:window_ended", handleTradeEnded);
+    socket.on("xi:updated", handleXiUpdated);
+    socket.on("auction:timer_tick", handleTimerTick);
+    socket.on("auction:bid_updated", handleBidUpdated);
+    socket.on("auction:player_sold", handlePlayerSold);
+    socket.on("auction:player_unsold", handlePlayerUnsold);
+    socket.on("auction:set_intro", handleSetIntro);
+    socket.on("auction:next_player", handleNextPlayer);
+    socket.on("auction:passed_updated", handlePassedUpdated);
+    socket.on("auction:paused_state", handlePausedState);
+    socket.on("auction:accelerated_started", handleAcceleratedStarted);
+    socket.on("auction:completed", handleAuctionCompleted);
+    socket.on("room:updated", handleRoomUpdated);
+    socket.on("chat:message_received", handleChatMessage);
+    socket.on("chat:reaction_received", handleReactionReceived);
+
+    return () => {
+      socket.off("disconnect", handleDisconnect);
+      socket.off("auction:claim_tick", handleClaimTick);
+      socket.off("auction:claims_updated", handleClaimsUpdated);
+      socket.off("auction:started", handleAuctionStartedLive);
+      socket.off("auction:rtm_state", handleRtmState);
+      socket.off("trade:window_started", handleTradeStarted);
+      socket.off("trade:tick", handleTradeTick);
+      socket.off("trade:updated", handleTradeUpdated);
+      socket.off("trade:window_ended", handleTradeEnded);
+      socket.off("xi:updated", handleXiUpdated);
+      socket.off("auction:timer_tick", handleTimerTick);
+      socket.off("auction:bid_updated", handleBidUpdated);
+      socket.off("auction:player_sold", handlePlayerSold);
+      socket.off("auction:player_unsold", handlePlayerUnsold);
+      socket.off("auction:set_intro", handleSetIntro);
+      socket.off("auction:next_player", handleNextPlayer);
+      socket.off("auction:passed_updated", handlePassedUpdated);
+      socket.off("auction:paused_state", handlePausedState);
+      socket.off("auction:accelerated_started", handleAcceleratedStarted);
+      socket.off("auction:completed", handleAuctionCompleted);
+      socket.off("room:updated", handleRoomUpdated);
+      socket.off("chat:message_received", handleChatMessage);
+      socket.off("chat:reaction_received", handleReactionReceived);
+    };
+  }, [isMultiplayer, multiplayerRoom, roomMaxTimer]);
+
+  useEffect(() => {
+    if (!auctionStarted || auctionEnded || showSetIntro || sold || isMultiplayer) return;
+    if (timer <= 0) {
       sellPlayer();
       return;
     }
     const interval = setInterval(() => {
-      setTimer((prev) => prev - 1);
+      setTimer((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(interval);
-  }, [timer, auctionStarted, auctionEnded, showSetIntro]);
+  }, [timer, auctionStarted, auctionEnded, showSetIntro, sold, isMultiplayer]);
 
   useEffect(() => {
     if (
@@ -430,7 +1306,9 @@ export default function Home() {
       teams.length === 0 ||
       auctionEnded ||
       showSetIntro ||
-      players.length === 0
+      sold ||
+      players.length === 0 ||
+      isMultiplayer
     )
       return;
     const player = players[index];
@@ -440,10 +1318,9 @@ export default function Home() {
     if (!ai || !canAddPlayer(ai, player)) return;
     if (currentBidder === ai.name) return;
 
-    let increment = 0.25;
-    if (bid >= 10 && bid < 20) increment = 0.5;
-    else if (bid >= 20) increment = 1;
-    if (ai.purse < increment) return;
+    const increment = hasBid ? getNextIncrement(bid) : 0;
+    const nextBidValue = +(bid + increment).toFixed(2);
+    if (getMaxSafeBid(ai) < nextBidValue) return;
 
     let maxLimit = player.base * 2;
     if (player.rating >= 95) {
@@ -534,9 +1411,9 @@ export default function Home() {
 
     const delay = timer <= 3 ? Math.random() * 400 : 700 + Math.random() * 800;
     const timeout = setTimeout(() => {
+      if (sold || sellingRef.current) return;
       const willBid = Math.random() < chance;
-      if (willBid && ai.purse >= increment) {
-        const nextBidValue = +(bid + increment).toFixed(2);
+      if (willBid && getMaxSafeBid(ai) >= nextBidValue) {
 
         let selectedPool = commentaryTemplates.standard;
         const isPanic = timer <= 3;
@@ -565,6 +1442,7 @@ export default function Home() {
         setCurrentBidder(ai.name);
         setTimer(10);
         setHasBid(true);
+        playAuctionSound("bid", soundMutedRef.current);
 
         saveSnapshot({
           bidOverride: nextBidValue,
@@ -576,35 +1454,57 @@ export default function Home() {
     return () => {
       if (timeout) clearTimeout(timeout);
     };
-  }, [bid, index, timer, currentBidder, showSetIntro, auctionStarted, teams, players]);
+  }, [bid, index, timer, currentBidder, hasBid, sold, showSetIntro, auctionStarted, teams, players, isMultiplayer]);
 
   const increaseBid = () => {
+    if (isMultiplayer && multiplayerRoom) {
+      if (sold || showSetIntro || isPaused || isSpectator || bidInFlightRef.current) return;
+      bidInFlightRef.current = true;
+      const safetyTimer = setTimeout(() => {
+        bidInFlightRef.current = false;
+      }, 2500);
+      const socket = getSocket();
+      socket.emit(
+        "auction:place_bid",
+        {
+          roomCode: multiplayerRoom.code,
+        },
+        (res: any) => {
+          clearTimeout(safetyTimer);
+          bidInFlightRef.current = false;
+          if (!res?.success && res?.error) {
+            showToast(res.error);
+          }
+        }
+      );
+      return;
+    }
+
     const myTeam = teams.find((t) => t.isUser);
-    if (!myTeam || showSetIntro) return;
+    if (!myTeam || showSetIntro || sold || sellingRef.current) return;
     if (currentBidder === myTeam.name) return;
 
     const currentPlayer = players[index];
+    if (!currentPlayer) return;
     if (!canAddPlayer(myTeam, currentPlayer)) {
-      alert("aur kitne players lega dalle !!");
+      showToast("Squad limit (15) or overseas limit (4 max) reached!");
       return;
     }
 
-    let increment = 0.25;
-    if (bid >= 10 && bid < 20) increment = 0.5;
-    else if (bid >= 20) increment = 1;
-
-    if (myTeam.purse < increment) {
-      alert("paise nahi hai dalle 💸");
-      return;
-    }
-
+    const increment = hasBid ? getNextIncrement(bid) : 0;
     const nextBidValue = +(bid + increment).toFixed(2);
+    const maxSafe = getMaxSafeBid(myTeam);
+
+    if (myTeam.purse < nextBidValue || maxSafe < nextBidValue) {
+      showToast(`Max safe bid is ₹${maxSafe} Cr (reserving ₹0.2 Cr/XI slot)`);
+      return;
+    }
 
     let userTemplate =
       "{bidder} steps up to the challenge with a bid of ₹{bid} Cr!";
     if (timer <= 3)
       userTemplate =
-        "🚨 LAST SECOND PADDLE! {bidder} strikes back at ₹{bid} Cr!";
+        "LAST SECOND PADDLE! {bidder} strikes back at ₹{bid} Cr!";
     else if (nextBidValue >= currentPlayer.base * 2.5)
       userTemplate =
         "The {bidder} isn't backing down! Bid raised to ₹{bid} Cr!";
@@ -617,6 +1517,8 @@ export default function Home() {
     setCurrentBidder(myTeam.name);
     setTimer(10);
     setHasBid(true);
+    playAuctionSound("bid", soundMutedRef.current);
+    hapticPulse(12);
 
     saveSnapshot({
       bidOverride: nextBidValue,
@@ -626,8 +1528,10 @@ export default function Home() {
   };
 
   const sellPlayer = () => {
+    if (sellingRef.current || sold) return;
     const current = players[index];
     if (!current) return;
+    sellingRef.current = true;
     setSold(true);
 
     let nextTeamsSnapshot = teams;
@@ -635,6 +1539,8 @@ export default function Home() {
 
     if (hasBid && currentBidder) {
       setSoldPlayer({ ...current, price: bid });
+      playAuctionSound("gavel", soundMutedRef.current);
+      hapticPulse([25, 35, 25]);
 
       const anthemsPool =
         teamSoldAnthems[currentBidder] || [`joins ${currentBidder}!`];
@@ -675,60 +1581,64 @@ export default function Home() {
       );
     }
 
+    const nextIndex = index + 1;
+    const isEnding = nextIndex >= players.length;
+
     saveSnapshot({
       teamsSnapshot: nextTeamsSnapshot,
-      indexOverride: index + 1,
+      indexOverride: nextIndex,
       unsoldOverride: nextUnsold,
-      bidOverride: players[index + 1]?.base || 2,
+      bidOverride: players[nextIndex]?.base || 2,
       bidderOverride: null,
       timerOverride: 10,
+      statusOverride: isEnding ? "completed" : "active",
     });
 
-    window.setTimeout(() => {
-      const nextIndex = index + 1;
-
-      if (nextIndex >= players.length) {
-        setAuctionEnded(true);
-        setSold(false);
-        saveSnapshot({
-          teamsSnapshot: nextTeamsSnapshot,
-          indexOverride: nextIndex,
-          unsoldOverride: nextUnsold,
-          statusOverride: "completed",
-        });
-        return;
-      }
-
-      const nextPlayer = players[nextIndex];
-      const prevPlayer = players[index];
-
-      if (nextPlayer.role !== prevPlayer.role) {
-        setCurrentSet(nextPlayer.role);
-        setShowSetIntro(true);
-        setSold(false);
-        setSoldPlayer(null);
-
-        setTimeout(() => {
-          setShowSetIntro(false);
-          updatePlayerState(nextIndex);
-          logCommentary(
-            `📢 A brand new set is underway! Up next: ${nextPlayer.role} specialists.`
-          );
-        }, 3500);
-      } else {
-        updatePlayerState(nextIndex);
-      }
-    }, 2000);
-
-    const updatePlayerState = (nextIndex: number) => {
-      setIndex(nextIndex);
-      setBid(players[nextIndex]?.base || 2);
+    const updatePlayerState = (targetIndex: number) => {
+      sellingRef.current = false;
+      setIndex(targetIndex);
+      setBid(formatCr(players[targetIndex]?.base || 2));
       setSold(false);
       setSoldPlayer(null);
       setTimer(10);
       setHasBid(false);
       setCurrentBidder(null);
     };
+
+    if (singlePlayerTimeoutRef.current) clearTimeout(singlePlayerTimeoutRef.current);
+    singlePlayerTimeoutRef.current = setTimeout(() => {
+      if (isEnding) {
+        sellingRef.current = false;
+        setAuctionEnded(true);
+        setSold(false);
+        setSoldPlayer(null);
+        return;
+      }
+
+      const nextPlayer = players[nextIndex];
+      const prevPlayer = players[index];
+
+      const nextSetLabel = nextPlayer.set || nextPlayer.role;
+      const prevSetLabel = prevPlayer.set || prevPlayer.role;
+
+      if (nextSetLabel !== prevSetLabel) {
+        setCurrentSet(nextSetLabel);
+        setShowSetIntro(true);
+        setSold(false);
+        setSoldPlayer(null);
+
+        if (setIntroTimeoutRef.current) clearTimeout(setIntroTimeoutRef.current);
+        setIntroTimeoutRef.current = setTimeout(() => {
+          setShowSetIntro(false);
+          updatePlayerState(nextIndex);
+          logCommentary(
+            `A brand new set is underway! Up next: ${nextSetLabel}.`
+          );
+        }, 3200);
+      } else {
+        updatePlayerState(nextIndex);
+      }
+    }, 2000);
   };
 
   const startBriefingFlow = () => {
@@ -749,6 +1659,15 @@ export default function Home() {
     const pool = buildPlayerPool(newSeed);
     setSeed(newSeed);
     setPlayers(pool);
+    setIndex(0);
+    setBid(formatCr(pool[0]?.base || 2));
+    setHasBid(false);
+    setCurrentBidder(null);
+    setTimer(10);
+    setSold(false);
+    setSoldPlayer(null);
+    setUnsoldPlayers([]);
+    sellingRef.current = false;
 
     if (authUser && selectedTeam) {
       // FIX 2: Pass 'teams' array so the database is populated accurately from the start
@@ -760,16 +1679,21 @@ export default function Home() {
       setSessionId(id);
     }
 
-    const interval = setInterval(() => {
-      setCountdownNum((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          setIsCountingDown(false);
-          setAuctionStarted(true);
-          return 3;
+    if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
+    let remaining = 3;
+    countdownIntervalRef.current = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        if (countdownIntervalRef.current) {
+          clearInterval(countdownIntervalRef.current);
+          countdownIntervalRef.current = null;
         }
-        return prev - 1;
-      });
+        setIsCountingDown(false);
+        setAuctionStarted(true);
+        setCountdownNum(3);
+      } else {
+        setCountdownNum(remaining);
+      }
     }, 1000);
   };
 
@@ -814,32 +1738,85 @@ export default function Home() {
         }));
     setTeams(restoredTeams);
 
-    setIndex(sess.player_index || 0);
+    const clampedIndex = Math.max(0, sess.player_index || 0);
+    const restoredEnded = clampedIndex >= reconstructedPool.length;
+    setIndex(Math.min(clampedIndex, Math.max(0, reconstructedPool.length - 1)));
     setBid(
-      sess.current_bid && sess.current_bid > 0
-        ? sess.current_bid
-        : reconstructedPool[sess.player_index || 0]?.base || 2
+      formatCr(
+        sess.current_bid && sess.current_bid > 0
+          ? sess.current_bid
+          : reconstructedPool[clampedIndex]?.base || 2
+      )
     );
     setCurrentBidder(sess.current_bidder || null);
     setHasBid(!!sess.current_bidder);
     setTimer(sess.timer_value || 10);
     setUnsoldPlayers(sess.unsold_players || []);
-    setCurrentSet(reconstructedPool[sess.player_index || 0]?.role || "");
+    setCurrentSet(reconstructedPool[clampedIndex]?.role || "");
     setSold(false);
     setSoldPlayer(null);
-    setAuctionEnded(false);
+    sellingRef.current = false;
+    setAuctionEnded(restoredEnded);
     setShowSetIntro(false);
     setShowBriefing(false);
     setIsCountingDown(false);
     setCommentary([
-      `📂 Resumed your auction — back where you left off, player ${(sess.player_index || 0) + 1
-      } of ${reconstructedPool.length}.`,
+      `Resumed your auction — player ${clampedIndex + 1} of ${reconstructedPool.length}.`,
     ]);
     setAuctionStarted(true);
     setIsResuming(false);
   };
 
-  const userTeam = teams.find((t) => t.isUser);
+  const userTeam = isSpectator
+    ? undefined
+    : teams.find(
+      (t) =>
+        t.isUser ||
+        (isMultiplayer && (t.name === selectedTeam || t.code === selectedTeamUI))
+    );
+
+  const maxSafeBid = getMaxSafeBid(userTeam);
+
+  const keyHandlerRef = useRef<(e: KeyboardEvent) => void>(() => { });
+  useEffect(() => {
+    keyHandlerRef.current = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable ||
+        showTeamsModal ||
+        showUnsoldModal ||
+        showReq ||
+        showProfileModal ||
+        showTournamentModal ||
+        showSquadCardModal ||
+        showMultiplayerModal
+      ) {
+        return;
+      }
+      if (!auctionStarted || auctionEnded || showSetIntro) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!sold && !isPaused && !isSpectator && currentBidder !== userTeam?.name) {
+          increaseBid();
+        }
+      } else if ((e.key === "p" || e.key === "P") && isMultiplayer) {
+        if (!sold && !isPaused && !isSpectator && currentBidder !== userTeam?.name) {
+          handlePassBid();
+        }
+      }
+    };
+  });
+
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => keyHandlerRef.current(e);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
   const player = players[index];
   const userCounts = userTeam
     ? getRoleCounts(userTeam.squad)
@@ -873,16 +1850,6 @@ export default function Home() {
     );
   }
 
-  if (!authUser) {
-    return (
-      <AuthScreen
-        onLogin={signInWithEmail}
-        onRegister={signUpWithEmail}
-        onGoogleLogin={signInWithGoogle}
-      />
-    );
-  }
-
   if (!selectedTeam) {
     return (
       <div
@@ -912,20 +1879,29 @@ export default function Home() {
               onClick={() => setShowProfileModal(true)}
               className={`${glass} rounded-2xl px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-gray-600 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98]`}
             >
-              <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0">
-                <span className="text-white font-bold text-[8px] uppercase">
-                  {(
-                    authUser.user_metadata?.username ||
-                    authUser.user_metadata?.full_name ||
-                    authUser.email ||
-                    "U"
-                  )[0]}
-                </span>
+              <div
+                className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"
+                style={{
+                  background: authUser.user_metadata?.avatar_team
+                    ? "#fff"
+                    : "linear-gradient(135deg, #fbbf24, #f97316)",
+                }}
+              >
+                {authUser.user_metadata?.avatar_team &&
+                  teamLogos[authUser.user_metadata.avatar_team] ? (
+                  <img
+                    src={teamLogos[authUser.user_metadata.avatar_team]}
+                    className="w-4 h-4 object-contain"
+                    alt=""
+                  />
+                ) : (
+                  <span className="text-white font-bold text-[8px] uppercase">
+                    {(playerName.trim() || authUser.user_metadata?.username || "C")[0]}
+                  </span>
+                )}
               </div>
               <span className="hidden sm:inline max-w-[80px] truncate">
-                {authUser.user_metadata?.username ||
-                  authUser.user_metadata?.full_name ||
-                  authUser.email?.split("@")[0]}
+                {playerName.trim() || authUser.user_metadata?.username || "Captain"}
               </span>
               <User className="w-3 h-3 opacity-50" />
             </button>
@@ -964,7 +1940,18 @@ export default function Home() {
             <input
               placeholder="Enter your name"
               value={playerName}
-              onChange={(e) => setPlayerName(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setPlayerName(val);
+                if (typeof window !== "undefined") {
+                  try {
+                    localStorage.setItem("auction_captain_name", val);
+                  } catch {
+                    // Ignore storage errors
+                  }
+                }
+                updateLocalName(val);
+              }}
               className="w-full bg-white/60 backdrop-blur-xl border border-white/80 rounded-2xl px-5 py-4 text-[15px] text-gray-900 placeholder-gray-400 outline-none transition-all shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
               style={{
                 ...fontStyle,
@@ -1118,7 +2105,7 @@ export default function Home() {
               {isFormValid ? "Start Auction." : "Awaiting Signatures"}
             </button>
             <button
-              onClick={() => setShowMultiplayerAlert(true)}
+              onClick={() => setShowMultiplayerModal(true)}
               className={`${glass} rounded-2xl px-4 sm:px-5 py-4 text-[13px] sm:text-[14px] text-gray-500 hover:text-gray-800 flex items-center gap-2 transition-all hover:scale-[1.02] active:scale-[0.98]`}
             >
               <Users className="w-4 h-4" />
@@ -1127,35 +2114,32 @@ export default function Home() {
           </div>
         </div>
 
-        {showMultiplayerAlert && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/20 backdrop-blur-md px-4">
-            <div
-              className={`${glass} p-8 rounded-3xl max-w-sm w-full text-center shadow-2xl`}
-            >
-              <div className="w-14 h-14 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto mb-5">
-                <Users className="w-6 h-6 text-amber-500" />
-              </div>
-              <h2 className="text-[18px] font-bold text-gray-900 mb-2">
-                Multiplayer coming soon
-              </h2>
-              <p className="text-[13px] text-gray-500 leading-relaxed mb-6">
-                Laksh is building real-time multiplayer functionality. Stay
-                Tuned for the Ultimate IPL Auction Experience.
-              </p>
-              <button
-                onClick={() => setShowMultiplayerAlert(false)}
-                className="w-full bg-gray-900 text-white py-3 rounded-xl text-[14px] font-semibold hover:bg-gray-800 transition"
-              >
-                Got it
-              </button>
-            </div>
-          </div>
+        {showMultiplayerModal && (
+          <MultiplayerModal
+            defaultPlayerName={playerName}
+            initialRoomCode={inviteRoomCode}
+            initialTeamCode={selectedTeamUI || "MI"}
+            onClose={() => setShowMultiplayerModal(false)}
+            onAuctionStart={handleMultiplayerAuctionStart}
+          />
         )}
 
         {showProfileModal && (
           <ProfileModal
             onClose={() => setShowProfileModal(false)}
             onResume={resumeSession}
+            onNameChange={handleProfileNameChange}
+            onOpenTournamentFromHistory={handleOpenTournamentFromHistory}
+          />
+        )}
+        {showTournamentModal && historyTournamentOverride && (
+          <TournamentModal
+            userTeam={historyTournamentOverride.userTeam}
+            allTeams={historyTournamentOverride.allTeams}
+            onClose={() => {
+              setShowTournamentModal(false);
+              setHistoryTournamentOverride(null);
+            }}
           />
         )}
       </div>
@@ -1318,9 +2302,10 @@ export default function Home() {
                 <h4 className="text-[10px] font-bold tracking-widest uppercase text-gray-400">
                   Bidding Sequence
                 </h4>
-                <p className="text-[11px] sm:text-xs font-bold text-gray-700 mt-0.5 uppercase tracking-wider">
-                  Bat → Wk → All → Bowl
-                </p>
+                <span className="flex items-center gap-1">
+                  <span className="w-1 h-1 rounded-full bg-amber-500" />
+                  Marquee → Bat → Wk → All → Bowl
+                </span>
               </div>
             </div>
           </div>
@@ -1415,12 +2400,12 @@ export default function Home() {
 
   const roleBadgeClass =
     player?.role === "Batsman"
-      ? "bg-blue-100 text-blue-700 border border-blue-200"
+      ? "bg-blue-50 text-blue-700 border border-blue-200/80"
       : player?.role === "Bowler"
-        ? "bg-red-100 text-red-700 border border-red-200"
+        ? "bg-red-50 text-red-700 border border-red-200/80"
         : player?.role === "All-rounder"
-          ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
-          : "bg-amber-100 text-amber-700 border border-amber-200";
+          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/80"
+          : "bg-amber-50 text-amber-800 border border-amber-200/80";
 
   const ratingBarColor =
     player?.rating >= 92
@@ -1455,14 +2440,14 @@ export default function Home() {
             >
               <div className="px-5 py-2.5 border-r border-black/[0.06]">
                 <span className="text-[9px] text-gray-400 font-bold uppercase tracking-[0.12em] block mb-0.5">
-                  Purse
+                  {isSpectator ? "Mode" : "Purse"}
                 </span>
                 <span className="text-emerald-600 font-bold text-lg leading-tight">
-                  ₹{userTeam?.purse} Cr
+                  {isSpectator ? "Spectator" : `₹${userTeam?.purse} Cr`}
                 </span>
               </div>
               <div className="px-5 py-2 border-r border-black/[0.06] flex items-center">
-                <CircularTimerSm timer={timer} maxTime={10} />
+                <CircularTimerSm timer={timer} maxTime={roomMaxTimer} />
               </div>
               {[
                 {
@@ -1493,28 +2478,95 @@ export default function Home() {
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-3">
-              <div className="bg-amber-50 border border-amber-200 px-4 py-2 rounded-xl shadow-sm">
-                <span className="text-amber-700 text-[10px] font-bold uppercase tracking-[0.12em]">
-                  Active Set: {player?.role}
+            <div className="flex items-center gap-2">
+              {isMultiplayer && multiplayerRoom && (
+                <div className={`${glass} h-10 pl-3 pr-1.5 rounded-xl flex items-center gap-2`}>
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${isPaused ? "bg-amber-500" : "bg-emerald-500"}`}
+                  />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400 leading-none">
+                    Room
+                  </span>
+                  <span className="text-[12px] font-bold tracking-[0.08em] text-gray-900 leading-none">
+                    {multiplayerRoom.code}
+                  </span>
+                  {isHost && !auctionEnded && (
+                    <div className="ml-0.5 pl-1 h-6 border-l border-black/[0.08] flex items-center">
+                      <button
+                        onClick={handleTogglePause}
+                        title={isPaused ? "Resume Auction" : "Pause Auction"}
+                        className="w-7 h-7 rounded-lg text-gray-500 hover:bg-black/[0.05] hover:text-gray-900 flex items-center justify-center transition"
+                      >
+                        {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                      </button>
+                      <button
+                        onClick={handleSkipLot}
+                        title="Hammer / Skip Lot Now"
+                        className="w-7 h-7 rounded-lg text-gray-500 hover:bg-black/[0.05] hover:text-gray-900 flex items-center justify-center transition"
+                      >
+                        <SkipForward className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              <button
+                onClick={() =>
+                  setSoundMuted((m) => {
+                    const next = !m;
+                    if (typeof window !== "undefined") {
+                      try {
+                        localStorage.setItem("auction_sound_muted", String(next));
+                      } catch {
+                        // Ignore storage errors
+                      }
+                    }
+                    return next;
+                  })
+                }
+                title={soundMuted ? "Unmute Audio Cues" : "Mute Audio Cues"}
+                className={`${glass} h-10 w-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-900 transition`}
+              >
+                {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+              <div className={`${glass} h-10 px-3 rounded-xl flex items-center gap-2`}>
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400 leading-none">
+                  Set
+                </span>
+                <span className="text-[12px] font-bold uppercase tracking-[0.06em] text-gray-900 leading-none">
+                  {player?.set || player?.role}
                 </span>
               </div>
-              <button
-                onClick={() => setShowProfileModal(true)}
-                className={`${glass} rounded-xl px-3 py-2 flex items-center gap-2 text-[11px] font-semibold text-gray-600 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98]`}
-              >
-                <div className="w-5 h-5 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center flex-shrink-0">
-                  <span className="text-white font-bold text-[8px] uppercase">
-                    {(
-                      authUser.user_metadata?.username ||
-                      authUser.user_metadata?.full_name ||
-                      authUser.email ||
-                      "U"
-                    )[0]}
-                  </span>
-                </div>
-                <User className="w-3.5 h-3.5 opacity-50" />
-              </button>
+              {authUser && (
+                <button
+                  onClick={() => setShowProfileModal(true)}
+                  className={`${glass} h-10 rounded-xl px-3 flex items-center gap-2 text-[11px] font-semibold text-gray-600 hover:text-gray-900 transition-all hover:scale-[1.02] active:scale-[0.98]`}
+                >
+                  <div
+                    className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"
+                    style={{
+                      background: authUser.user_metadata?.avatar_team
+                        ? "#fff"
+                        : "linear-gradient(135deg, #fbbf24, #f97316)",
+                    }}
+                  >
+                    {authUser.user_metadata?.avatar_team &&
+                      teamLogos[authUser.user_metadata.avatar_team] ? (
+                      <img
+                        src={teamLogos[authUser.user_metadata.avatar_team]}
+                        className="w-4 h-4 object-contain"
+                        alt=""
+                      />
+                    ) : (
+                      <span className="text-white font-bold text-[8px] uppercase">
+                        {(playerName.trim() || authUser.user_metadata?.username || "C")[0]}
+                      </span>
+                    )}
+                  </div>
+                  <User className="w-3.5 h-3.5 opacity-50" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -1522,20 +2574,20 @@ export default function Home() {
             <div className={`${glass} rounded-xl flex flex-1 overflow-hidden`}>
               <div className="px-3 py-2 border-r border-black/[0.06] flex-1">
                 <span className="text-[8px] text-gray-400 font-bold uppercase tracking-widest block">
-                  Purse
+                  {isSpectator ? "Mode" : "Purse"}
                 </span>
                 <span className="text-emerald-600 font-bold text-sm leading-tight">
-                  ₹{userTeam?.purse} Cr
+                  {isSpectator ? "Spectator" : `₹${userTeam?.purse} Cr`}
                 </span>
               </div>
               <div className="px-2 py-1.5 border-r border-black/[0.06] flex items-center justify-center">
-                <CircularTimerSm timer={timer} maxTime={10} />
+                <CircularTimerSm timer={timer} maxTime={roomMaxTimer} />
               </div>
             </div>
             <div className="flex gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
                 onClick={() => setShowReq(true)}
-                className={`${glassDim} flex-shrink-0 rounded-xl p-2.5 text-gray-500 hover:text-gray-800 transition`}
+                className={`${glassDim} flex-shrink-0 h-10 w-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-800 transition`}
               >
                 <ClipboardList className="w-4 h-4" />
               </button>
@@ -1544,25 +2596,70 @@ export default function Home() {
                   setShowTeamsModal(true);
                   setViewingTeam(null);
                 }}
-                className={`${glassDim} flex-shrink-0 rounded-xl p-2.5 text-gray-500 hover:text-gray-800 transition`}
+                className={`${glassDim} flex-shrink-0 h-10 w-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-800 transition`}
               >
                 <LayoutGrid className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setShowUnsoldModal(true)}
-                className={`${glassDim} flex-shrink-0 rounded-xl p-2.5 text-gray-500 hover:text-gray-800 transition`}
+                className={`${glassDim} flex-shrink-0 h-10 w-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-800 transition`}
               >
                 <Zap className="w-4 h-4" />
               </button>
               <button
-                onClick={() => setShowProfileModal(true)}
-                className={`${glassDim} flex-shrink-0 rounded-xl p-2.5 text-gray-500 hover:text-gray-800 transition`}
+                onClick={() =>
+                  setSoundMuted((m) => {
+                    const next = !m;
+                    if (typeof window !== "undefined") {
+                      try {
+                        localStorage.setItem("auction_sound_muted", String(next));
+                      } catch {
+                        // Ignore storage errors
+                      }
+                    }
+                    return next;
+                  })
+                }
+                className={`${glassDim} flex-shrink-0 h-10 w-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-800 transition`}
               >
-                <User className="w-4 h-4" />
+                {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
-              <div className="flex-shrink-0 bg-amber-50 border border-amber-200 px-2.5 py-2 rounded-xl flex items-center">
-                <span className="text-amber-700 text-[9px] font-bold uppercase tracking-wider whitespace-nowrap">
-                  {player?.role}
+              {authUser && (
+                <button
+                  onClick={() => setShowProfileModal(true)}
+                  className={`${glassDim} flex-shrink-0 h-10 w-10 rounded-xl flex items-center justify-center text-gray-500 hover:text-gray-800 transition`}
+                >
+                  <User className="w-4 h-4" />
+                </button>
+              )}
+              {isMultiplayer && multiplayerRoom && (
+                <div className={`${glass} flex-shrink-0 h-10 pl-2.5 pr-1 rounded-xl flex items-center gap-1.5`}>
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isPaused ? "bg-amber-500" : "bg-emerald-500"}`} />
+                  <span className="text-gray-900 text-[11px] font-bold tracking-[0.08em] leading-none">
+                    {multiplayerRoom.code}
+                  </span>
+                  {isHost && !auctionEnded && (
+                    <div className="pl-1 h-6 border-l border-black/[0.08] flex items-center">
+                      <button
+                        onClick={handleTogglePause}
+                        className="w-7 h-7 rounded-lg text-gray-500 hover:bg-black/[0.05] flex items-center justify-center"
+                      >
+                        {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                      </button>
+                      <button
+                        onClick={handleSkipLot}
+                        className="w-7 h-7 rounded-lg text-gray-500 hover:bg-black/[0.05] flex items-center justify-center"
+                      >
+                        <SkipForward className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              <div className={`${glass} flex-shrink-0 h-10 px-2.5 rounded-xl flex items-center gap-1.5`}>
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span className="text-gray-900 text-[11px] font-bold uppercase tracking-[0.06em] leading-none whitespace-nowrap">
+                  {player?.set || player?.role}
                 </span>
               </div>
             </div>
@@ -1677,37 +2774,190 @@ export default function Home() {
           >
             {auctionEnded ? (
               <div
-                className={`${glass} w-full max-w-lg p-10 rounded-3xl text-center`}
+                className={`${glass} w-full max-w-lg p-8 sm:p-10 rounded-3xl text-center`}
               >
-                <Trophy className="w-12 h-12 mx-auto mb-4 text-amber-500" />
-                <h1 className="text-2xl font-bold mb-2 text-gray-900">
+                <Trophy className="w-12 h-12 mx-auto mb-3 text-amber-500" />
+                <h1 className="text-2xl font-bold mb-1.5 text-gray-900">
                   Auction Complete
                 </h1>
-                {!isSquadValid && (
-                  <div className="bg-red-50 border border-red-200 p-3 rounded-xl mb-6 text-red-600 text-xs font-medium">
-                    ⚠️ Requirements Not Met
+                {!isSpectator && !isSquadValid && (
+                  <div className="bg-red-50 border border-red-200 p-2.5 rounded-xl mb-4 text-red-600 text-xs font-medium">
+                    Requirements Not Met
                   </div>
                 )}
-                <p className="text-[13px] text-gray-500 mb-6">
-                  Your squad has been saved to your profile.
+                <p className="text-[13px] text-gray-500 mb-5">
+                  {isMultiplayer
+                    ? "Compare squads or launch an Accelerated Round for unsold players."
+                    : "Your squad has been saved to your profile."}
                 </p>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setShowProfileModal(true)}
-                    className={`flex-1 ${glass} py-3 rounded-xl font-semibold text-sm text-gray-700 hover:scale-[1.02] transition`}
-                  >
-                    View Profile
-                  </button>
-                  <button
-                    onClick={() => window.location.reload()}
-                    className="flex-1 bg-gray-900 text-white px-6 py-3 rounded-xl font-bold hover:scale-105 transition text-sm"
-                  >
-                    New Auction
-                  </button>
+
+                {isMultiplayer && auctionHighlights && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5 text-left">
+                    {auctionHighlights.topBuy && (
+                      <div className="bg-black/[0.03] border border-black/[0.06] rounded-2xl p-3">
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">
+                          Top Buy
+                        </p>
+                        <p className="text-xs font-bold text-gray-900 truncate mt-0.5">
+                          {auctionHighlights.topBuy.playerName}
+                        </p>
+                        <p className="text-[11px] font-bold text-emerald-600">
+                          ₹{auctionHighlights.topBuy.price} Cr
+                        </p>
+                      </div>
+                    )}
+                    {auctionHighlights.bestBargain && (
+                      <div className="bg-black/[0.03] border border-black/[0.06] rounded-2xl p-3">
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">
+                          Best Value
+                        </p>
+                        <p className="text-xs font-bold text-gray-900 truncate mt-0.5">
+                          {auctionHighlights.bestBargain.playerName}
+                        </p>
+                        <p className="text-[11px] font-bold text-amber-600">
+                          {auctionHighlights.bestBargain.rating} ★ · ₹{auctionHighlights.bestBargain.price} Cr
+                        </p>
+                      </div>
+                    )}
+                    {auctionHighlights.longestWar && (
+                      <div className="bg-black/[0.03] border border-black/[0.06] rounded-2xl p-3">
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">
+                          Biggest Bid War
+                        </p>
+                        <p className="text-xs font-bold text-gray-900 truncate mt-0.5">
+                          {auctionHighlights.longestWar.playerName}
+                        </p>
+                        <p className="text-[11px] font-bold text-blue-600">
+                          {auctionHighlights.longestWar.bidCount} bids
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-2.5">
+                  {isMultiplayer && isHost && (
+                    <button
+                      onClick={handleStartTradeWindow}
+                      className="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs uppercase tracking-wider shadow-lg transition active:scale-95 flex items-center justify-center gap-2"
+                    >
+                      <ArrowLeftRight className="w-4 h-4" />
+                      Open 5-Min Trade Window
+                    </button>
+                  )}
+                  {isMultiplayer && isHost && unsoldPlayers.length > 0 && !isAcceleratedRound && (
+                    <button
+                      onClick={handleStartUnsoldRound}
+                      className="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider shadow-lg transition active:scale-95 flex items-center justify-center gap-2"
+                    >
+                      <Zap className="w-4 h-4" />
+                      Run Accelerated Unsold Round ({unsoldPlayers.length} players · 50% Base)
+                    </button>
+                  )}
+                  {userTeam && userTeam.squad.length >= 11 && (
+                    <button
+                      onClick={() => setShowTournamentModal(true)}
+                      className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:brightness-110 text-white font-black text-sm uppercase tracking-wider shadow-xl shadow-amber-500/30 flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
+                    >
+                      <Trophy className="w-5 h-5 fill-white" />
+                      Take Squad to IPL Tournament!
+                    </button>
+                  )}
+                  {userTeam && userTeam.squad.length > 0 && (
+                    <button
+                      onClick={() => setShowSquadCardModal(true)}
+                      className="w-full py-3 rounded-2xl bg-[#0052ff] hover:bg-[#0043d1] text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2 transition active:scale-95"
+                    >
+                      <Download className="w-4 h-4" />
+                      Download Squad Card
+                    </button>
+                  )}
+                  <div className="flex gap-2">
+                    {isMultiplayer ? (
+                      <button
+                        onClick={() => {
+                          setShowTeamsModal(true);
+                          setViewingTeam(null);
+                        }}
+                        className={`flex-1 ${glass} py-3 rounded-xl font-semibold text-xs text-gray-700 hover:scale-[1.02] transition`}
+                      >
+                        Compare All Squads
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setShowTournamentModal(true)}
+                        className={`flex-1 ${glass} py-3 rounded-xl font-semibold text-xs text-amber-700 hover:scale-[1.02] transition flex items-center justify-center gap-1.5`}
+                      >
+                        <Crown className="w-3.5 h-3.5 text-amber-600" />
+                        Radar & Poster
+                      </button>
+                    )}
+                    {authUser && (
+                      <button
+                        onClick={() => setShowProfileModal(true)}
+                        className={`flex-1 ${glass} py-3 rounded-xl font-semibold text-xs text-gray-700 hover:scale-[1.02] transition`}
+                      >
+                        View Profile
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        if (typeof window !== "undefined") {
+                          sessionStorage.removeItem("auction_active_room");
+                          window.location.href = window.location.pathname;
+                        }
+                      }}
+                      className="flex-1 bg-gray-900 text-white px-3 py-3 rounded-xl font-bold hover:scale-105 transition text-xs"
+                    >
+                      New Auction
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (
               <>
+                {teams.length > 0 && (
+                  <div className={`${glass} w-full max-w-lg rounded-2xl px-3 py-2 flex items-center gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}>
+                    {teams.map((t: any) => {
+                      const isLeading = currentBidder === t.name;
+                      const isOut =
+                        (isMultiplayer && passedTeams.includes(t.name)) ||
+                        (player && !canAddPlayer(t, player));
+                      const teamCode =
+                        t.code ||
+                        teamsUI.find((u) => u.name === t.name)?.code ||
+                        t.name.slice(0, 3).toUpperCase();
+                      return (
+                        <div
+                          key={t.name}
+                          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[10px] font-bold shrink-0 transition-all ${isLeading
+                            ? "shadow-sm scale-[1.03]"
+                            : isOut
+                              ? "opacity-40 bg-black/[0.02] border-black/[0.04]"
+                              : t.isUser
+                                ? "bg-white/85 border-amber-300/80"
+                                : "bg-white/60 border-white/80"
+                            }`}
+                          style={{
+                            borderColor: isLeading ? teamColors[t.name] : undefined,
+                            backgroundColor: isLeading ? `${teamColors[t.name]}15` : undefined,
+                            color: isLeading ? teamColors[t.name] : "#374151",
+                          }}
+                          title={`${t.ownerName || t.name} · ${t.squad?.length || 0}/15 players · Safe max ₹${getMaxSafeBid(t)} Cr`}
+                        >
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: teamColors[t.name] || "#9ca3af" }}
+                          />
+                          <span>{teamCode}</span>
+                          <span className={`tabular-nums ${isOut ? "line-through" : "text-emerald-600"}`}>
+                            ₹{formatCr(t.purse)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
                 <div
                   className={`w-full max-w-lg rounded-[32px] p-7 sm:p-9 text-center transition-all duration-500 ${glass}`}
                   style={{
@@ -1718,22 +2968,37 @@ export default function Home() {
                         : `0 20px 60px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9)`,
                   }}
                 >
-                  {isFavoriteActive && (
-                    <div className="flex justify-center mb-2">
-                      <Star className="w-4 h-4 text-amber-500 fill-amber-500 animate-pulse" />
-                    </div>
-                  )}
-                  <div
-                    className={`text-[9px] mb-4 uppercase font-bold tracking-[0.18em] px-3 py-1 inline-block rounded-full ${roleBadgeClass}`}
-                  >
-                    {player?.role}
+                  <div className="flex items-center justify-center gap-2 mb-4 flex-wrap">
+                    {isFavoriteActive && (
+                      <span className="h-7 w-7 inline-flex items-center justify-center rounded-lg bg-amber-50 border border-amber-200/80">
+                        <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                      </span>
+                    )}
+                    {isPaused && (
+                      <span className="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-800 text-[10px] font-semibold uppercase tracking-[0.12em] leading-none">
+                        <Pause className="w-3 h-3 shrink-0" />
+                        Paused by host
+                      </span>
+                    )}
+                    {claims[player?.name] && (
+                      <span className="h-7 inline-flex items-center gap-1 px-2.5 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-800 text-[10px] font-semibold uppercase tracking-[0.1em] leading-none">
+                        <Shield className="w-3 h-3 shrink-0" />
+                        RTM: {teams.find((t: any) => t.name === claims[player?.name])?.code || claims[player?.name]}
+                      </span>
+                    )}
+                    <span
+                      className={`h-7 inline-flex items-center px-2.5 rounded-lg text-[10px] font-semibold uppercase tracking-[0.12em] leading-none ${roleBadgeClass}`}
+                    >
+                      {player?.role}
+                    </span>
                   </div>
                   <h1 className="text-[28px] sm:text-[38px] font-bold tracking-[-0.04em] text-gray-900 leading-tight mb-3">
                     {player?.name}
                   </h1>
                   <div className="flex items-center justify-center gap-2 flex-wrap mb-6">
-                    <span className="bg-black/[0.05] border border-black/[0.07] px-3 py-1 rounded-full text-[10px] text-gray-600 font-semibold">
-                      ⭐ {player?.rating} Rating
+                    <span className="bg-black/[0.05] border border-black/[0.07] px-3 py-1 rounded-full text-[10px] text-gray-600 font-semibold inline-flex items-center gap-1">
+                      <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
+                      {player?.rating} Rating
                     </span>
                     <span className="bg-black/[0.05] border border-black/[0.07] px-3 py-1 rounded-full text-[10px] text-gray-600 font-medium">
                       {player?.style}
@@ -1803,81 +3068,171 @@ export default function Home() {
                         : "Awaiting first bid…"}
                     </span>
                   </div>
-                  <button
-                    onClick={increaseBid}
-                    disabled={currentBidder === userTeam?.name || sold}
-                    className="w-full py-4 rounded-2xl font-bold text-[15px] transition-all duration-300 active:scale-[0.98]"
-                    style={{
-                      background:
-                        currentBidder === userTeam?.name
-                          ? "linear-gradient(135deg, #d1fae5, #a7f3d0)"
-                          : currentBidder
-                            ? `linear-gradient(135deg, ${teamColors[currentBidder]}, ${teamColors[currentBidder]}cc)`
-                            : "linear-gradient(135deg, #f59e0b, #ea580c)",
-                      color:
-                        currentBidder === userTeam?.name ? "#065f46" : "#fff",
-                      boxShadow:
-                        currentBidder === userTeam?.name
-                          ? "none"
-                          : currentBidder
-                            ? `0 10px 30px ${teamColors[currentBidder]}44`
-                            : "0 10px 30px rgba(245,158,11,0.45)",
-                      cursor:
-                        currentBidder === userTeam?.name
-                          ? "not-allowed"
-                          : "pointer",
-                      opacity: currentBidder === userTeam?.name ? 0.85 : 1,
-                    }}
-                  >
-                    {currentBidder === userTeam?.name
-                      ? "✅ You're Leading"
-                      : `Bid ₹${(
-                        bid +
-                        (bid >= 20 ? 1 : bid >= 10 ? 0.5 : 0.25)
-                      ).toFixed(2)} Cr`}
-                  </button>
+                  {isMultiplayer && isSpectator ? (
+                    <div className="w-full py-3.5 rounded-2xl bg-black/[0.04] border border-black/[0.06] text-gray-500 font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2">
+                      <Eye className="w-4 h-4" /> Spectating Live
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <button
+                        onClick={increaseBid}
+                        disabled={currentBidder === userTeam?.name || sold || isPaused}
+                        className="flex-1 py-4 rounded-2xl font-bold text-[15px] transition-all duration-300 active:scale-[0.98]"
+                        style={{
+                          background:
+                            currentBidder === userTeam?.name
+                              ? "linear-gradient(135deg, #d1fae5, #a7f3d0)"
+                              : currentBidder
+                                ? `linear-gradient(135deg, ${teamColors[currentBidder]}, ${teamColors[currentBidder]}cc)`
+                                : "linear-gradient(135deg, #f59e0b, #ea580c)",
+                          color:
+                            currentBidder === userTeam?.name ? "#065f46" : "#fff",
+                          boxShadow:
+                            currentBidder === userTeam?.name
+                              ? "none"
+                              : currentBidder
+                                ? `0 10px 30px ${teamColors[currentBidder]}44`
+                                : "0 10px 30px rgba(245,158,11,0.45)",
+                          cursor:
+                            currentBidder === userTeam?.name || isPaused
+                              ? "not-allowed"
+                              : "pointer",
+                          opacity: currentBidder === userTeam?.name || isPaused ? 0.8 : 1,
+                        }}
+                      >
+                        {currentBidder === userTeam?.name
+                          ? "Leading Bid"
+                          : !hasBid
+                            ? `Open Bid ₹${formatCr(bid)} Cr`
+                            : `Bid ₹${(bid + getNextIncrement(bid)).toFixed(2)} Cr`}
+                      </button>
+                      {isMultiplayer && (
+                        <button
+                          onClick={handlePassBid}
+                          disabled={
+                            currentBidder === userTeam?.name ||
+                            sold ||
+                            isPaused ||
+                            passedTeams.includes(userTeam?.name || "")
+                          }
+                          className={`px-5 py-4 rounded-2xl font-bold text-xs uppercase tracking-wider border transition active:scale-[0.98] ${passedTeams.includes(userTeam?.name || "")
+                            ? "bg-black/[0.04] border-black/[0.06] text-gray-400 cursor-not-allowed"
+                            : "bg-white/70 hover:bg-white border-black/[0.08] text-gray-600"
+                            }`}
+                        >
+                          {passedTeams.includes(userTeam?.name || "") ? "Passed" : "Pass"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {!isSpectator && (
+                    <p className="text-[10px] text-gray-400 font-medium mt-2.5">
+                      {isMultiplayer && passedTeams.length > 0
+                        ? `Out: ${passedTeams.map((t) => teams.find((x) => x.name === t)?.code || t).join(", ")} · `
+                        : ""}
+                      Safe max: ₹{maxSafeBid} Cr · Space to Bid{isMultiplayer ? ", P to Pass" : ""}
+                    </p>
+                  )}
                 </div>
 
                 <div
-                  className={`w-full max-w-lg rounded-2xl p-4 text-left relative overflow-hidden ${glass}`}
-                  style={{ height: "112px" }}
+                  className={`w-full max-w-lg rounded-2xl p-4 text-left relative overflow-hidden flex flex-col ${glass}`}
+                  style={{ height: isMultiplayer && feedTab === "chat" ? "168px" : "112px" }}
                 >
                   <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
                   <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                      <span className="text-[8px] uppercase font-black tracking-[0.15em] text-gray-500">
-                        Live Feed
-                      </span>
+                      {isMultiplayer ? (
+                        <div className="flex items-center gap-1 bg-black/[0.04] p-0.5 rounded-lg">
+                          <button
+                            onClick={() => setFeedTab("feed")}
+                            className={`px-2 py-0.5 rounded-md text-[8px] uppercase font-black tracking-[0.12em] transition ${feedTab === "feed" ? "bg-white text-gray-800 shadow-sm" : "text-gray-400"
+                              }`}
+                          >
+                            Live Feed
+                          </button>
+                          <button
+                            onClick={() => setFeedTab("chat")}
+                            className={`px-2 py-0.5 rounded-md text-[8px] uppercase font-black tracking-[0.12em] transition ${feedTab === "chat" ? "bg-white text-gray-800 shadow-sm" : "text-gray-400"
+                              }`}
+                          >
+                            Room Chat {chatMessages.length > 0 ? `(${chatMessages.length})` : ""}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[8px] uppercase font-black tracking-[0.15em] text-gray-500">
+                          Live Feed
+                        </span>
+                      )}
                     </div>
                     <span className="text-[8px] text-gray-400 font-mono tracking-wider">
                       IPL 2026
                     </span>
                   </div>
-                  <div className="space-y-1.5 overflow-y-auto h-[65px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {commentary.map((line, idx) => (
-                      <div
-                        key={idx}
-                        className={`flex items-start gap-2 transition-all duration-300 ${idx === 0 ? "" : "opacity-40"
-                          }`}
-                      >
-                        <span
-                          className={`text-[8px] mt-0.5 flex-shrink-0 ${idx === 0 ? "text-amber-600" : "text-gray-400"
+
+                  {!isMultiplayer || feedTab === "feed" ? (
+                    <div className="space-y-1.5 overflow-y-auto h-[65px] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {commentary.map((line, idx) => (
+                        <div
+                          key={idx}
+                          className={`flex items-start gap-2 transition-all duration-300 ${idx === 0 ? "" : "opacity-40"
                             }`}
                         >
-                          {idx === 0 ? "▶" : "•"}
-                        </span>
-                        <p
-                          className={`leading-[1.4] flex-1 ${idx === 0
-                            ? "text-[11px] font-medium text-gray-800"
-                            : "text-[10px] text-gray-500"
-                            }`}
-                        >
-                          {line}
-                        </p>
+                          <span
+                            className={`text-[8px] mt-0.5 flex-shrink-0 ${idx === 0 ? "text-amber-600" : "text-gray-400"
+                              }`}
+                          >
+                            {idx === 0 ? "▶" : "•"}
+                          </span>
+                          <p
+                            className={`leading-[1.4] flex-1 ${idx === 0
+                              ? "text-[11px] font-medium text-gray-800"
+                              : "text-[10px] text-gray-500"
+                              }`}
+                          >
+                            {line}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col flex-1 min-h-0">
+                      <div className="flex-1 min-h-0 space-y-1 overflow-y-auto mb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        {chatMessages.length === 0 ? (
+                          <p className="text-[10px] text-gray-400 italic py-2">
+                            No messages yet. Say hi to the table!
+                          </p>
+                        ) : (
+                          chatMessages.map((m) => (
+                            <div key={m.id} className="text-[11px] leading-snug">
+                              <span className="font-bold text-gray-800">
+                                {m.senderName} ({m.teamCode}):{" "}
+                              </span>
+                              <span className="text-gray-600">{m.text}</span>
+                            </div>
+                          ))
+                        )}
                       </div>
-                    ))}
-                  </div>
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={chatInput}
+                          onChange={(e) => setChatInput(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && handleSendChat()}
+                          placeholder="Message the table..."
+                          maxLength={180}
+                          className="flex-1 bg-black/[0.04] border border-black/[0.08] rounded-xl px-3 py-1.5 text-[11px] outline-none focus:border-amber-400"
+                        />
+                        <button
+                          onClick={handleSendChat}
+                          className="p-1.5 rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </>
             )}
@@ -1899,77 +3254,129 @@ export default function Home() {
             >
               <ChevronLeft className="w-4 h-4" /> Back
             </button>
-            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-black/[0.04] border border-black/[0.06] mb-3">
-              <div
-                className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden bg-white border border-black/[0.08] flex-shrink-0"
-                style={{
-                  boxShadow: userTeam?.name
-                    ? `0 0 12px ${teamColors[userTeam.name]}44`
-                    : undefined,
-                }}
-              >
-                {userTeam?.name && (
-                  <img
-                    src={teamLogos[userTeam.name]}
-                    className="w-6 h-6 object-contain"
-                    alt="team"
-                  />
-                )}
-              </div>
-              <div className="min-w-0 text-left">
-                <p className="text-[12px] font-semibold text-gray-900 truncate">
-                  {playerName || "Team Owner"}
-                </p>
-                <p className="text-[10px] text-gray-400 truncate">
-                  {userTeam?.name}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 mb-3">
-              <span className="text-[10px] font-semibold text-emerald-700">
-                Purse left
-              </span>
-              <span className="text-[14px] font-bold text-emerald-600">
-                ₹{userTeam?.purse} Cr
-              </span>
-            </div>
-            <div className="flex items-center gap-2 pb-2 mb-2 border-b border-black/[0.06]">
-              {userTeam?.name && (
-                <img
-                  src={teamLogos[userTeam.name]}
-                  className="w-3.5 h-3.5 object-contain"
-                  alt=""
-                />
-              )}
-              <span className="text-[9px] font-bold uppercase tracking-widest text-gray-400">
-                Squad {userTeam?.squad.length || 0}/15
-              </span>
-            </div>
-            {userTeam?.squad.map((p: any, i: number) => (
-              <div
-                key={i}
-                className="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-black/[0.03] transition mb-0.5 border border-transparent hover:border-black/[0.05]"
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${p.role === "Batsman"
-                      ? "bg-blue-500"
-                      : p.role === "Bowler"
-                        ? "bg-red-500"
-                        : p.role === "All-rounder"
-                          ? "bg-emerald-500"
-                          : "bg-amber-500"
-                      }`}
-                  />
-                  <span className="text-[10px] text-gray-700 truncate">
-                    {p.name}
-                  </span>
+            {isSpectator ? (
+              <div className="space-y-3">
+                <div className="p-3 rounded-xl bg-black/[0.04] border border-black/[0.06]">
+                  <p className="text-[12px] font-semibold text-gray-900 truncate">
+                    {playerName || "Spectator"}
+                  </p>
+                  <p className="text-[10px] text-gray-400">Watching Live</p>
                 </div>
-                <span className="text-[10px] font-bold text-emerald-600 tabular-nums flex-shrink-0 ml-1">
-                  ₹{p.price}Cr
-                </span>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">
+                  Live Table
+                </p>
+                <div className="space-y-1.5">
+                  {teams.map((t: any) => (
+                    <div
+                      key={t.name}
+                      className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-black/[0.03] border border-black/[0.05]"
+                    >
+                      <span className="text-[10px] font-bold text-gray-700 truncate">
+                        {t.code || t.name} {t.ownerName ? `· ${t.ownerName}` : ""}
+                      </span>
+                      <span className="text-[10px] font-bold text-emerald-600 tabular-nums">
+                        ₹{t.purse}Cr
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
+            ) : (
+              <>
+                <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-black/[0.04] border border-black/[0.06] mb-3">
+                  <div
+                    className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden bg-white border border-black/[0.08] flex-shrink-0"
+                    style={{
+                      boxShadow: userTeam?.name
+                        ? `0 0 12px ${teamColors[userTeam.name]}44`
+                        : undefined,
+                    }}
+                  >
+                    {userTeam?.name && (
+                      <img
+                        src={teamLogos[userTeam.name]}
+                        className="w-6 h-6 object-contain"
+                        alt="team"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <p className="text-[12px] font-semibold text-gray-900 truncate">
+                      {playerName || "Team Owner"}
+                    </p>
+                    <p className="text-[10px] text-gray-400 truncate">
+                      {userTeam?.name}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 mb-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-semibold text-emerald-700">
+                      Purse left
+                    </span>
+                    <span className="text-[14px] font-bold text-emerald-600">
+                      ₹{userTeam?.purse} Cr
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between mt-0.5 pt-0.5 border-t border-emerald-200/60">
+                    <span className="text-[9px] font-medium text-emerald-600/80">
+                      Safe max bid
+                    </span>
+                    <span className="text-[10px] font-bold text-emerald-700 tabular-nums">
+                      ₹{maxSafeBid} Cr
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-black/[0.06]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {userTeam?.name && (
+                      <img
+                        src={teamLogos[userTeam.name]}
+                        className="w-3.5 h-3.5 object-contain"
+                        alt=""
+                      />
+                    )}
+                    <span className="text-[9px] font-bold uppercase tracking-widest text-gray-400">
+                      Squad {userTeam?.squad.length || 0}/15
+                    </span>
+                  </div>
+                  {userTeam && userTeam.squad.length > 0 && (
+                    <button
+                      onClick={() => setShowSquadCardModal(true)}
+                      title="Download Squad Card"
+                      className="p-1 rounded-lg bg-[#0052ff]/10 hover:bg-[#0052ff] text-[#0052ff] hover:text-white transition"
+                    >
+                      <Download className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+                {userTeam?.squad.map((p: any, i: number) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-black/[0.03] transition mb-0.5 border border-transparent hover:border-black/[0.05]"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${p.role === "Batsman"
+                          ? "bg-blue-500"
+                          : p.role === "Bowler"
+                            ? "bg-red-500"
+                            : p.role === "All-rounder"
+                              ? "bg-emerald-500"
+                              : "bg-amber-500"
+                          }`}
+                      />
+                      <span className="text-[10px] text-gray-700 truncate">
+                        {p.name}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-bold text-emerald-600 tabular-nums flex-shrink-0 ml-1">
+                      ₹{p.price}Cr
+                    </span>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         </div>
 
@@ -2013,8 +3420,7 @@ export default function Home() {
                 </span>
               </div>
               <p className="text-gray-400 text-xs font-medium">
-                Made with ❤️ by{" "}
-                <span className="text-gray-700">Laksh Dave</span>
+                Built by <span className="text-gray-700">Laksh Dave</span>
               </p>
             </div>
             <div className="flex items-center gap-6">
@@ -2059,7 +3465,7 @@ export default function Home() {
             className={`${glass} px-10 py-10 rounded-[32px] text-center w-full max-w-sm`}
           >
             <p className="text-[9px] font-bold text-gray-400 mb-4 uppercase tracking-[0.35em]">
-              sold.
+              {soldPlayer.price === "UNSOLD" ? "unsold." : "sold."}
             </p>
             {currentBidder && (
               <img
@@ -2081,7 +3487,7 @@ export default function Home() {
                 }`}
             >
               {soldPlayer.price === "UNSOLD"
-                ? "❌ UNSOLD"
+                ? "UNSOLD"
                 : `₹${soldPlayer.price} Cr`}
             </div>
           </div>
@@ -2103,7 +3509,7 @@ export default function Home() {
               Set Complete
             </h2>
             <h1 className="text-[42px] sm:text-[64px] md:text-[88px] font-black text-gray-900 tracking-[-0.05em] mb-4 uppercase leading-none">
-              UP NEXT: <span className="text-amber-500">{currentSet}s</span>
+              UP NEXT: <span className="text-amber-500">{currentSet === "Marquee" ? "Marquee" : `${currentSet}s`}</span>
             </h1>
             <p className="text-gray-500 text-sm font-medium">
               Strategy badalne ka waqt hai. Specialists are coming up...
@@ -2205,7 +3611,7 @@ export default function Home() {
             <div className="overflow-y-auto flex-1 px-6 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {!viewingTeam ? (
                 <div className="space-y-2">
-                  {teams
+                  {[...teams]
                     .sort((a, b) => b.purse - a.purse)
                     .map((team, i) => (
                       <div
@@ -2213,20 +3619,25 @@ export default function Home() {
                         onClick={() => setViewingTeam(team)}
                         className="flex items-center justify-between gap-4 bg-black/[0.03] hover:bg-black/[0.06] px-4 py-3 rounded-xl border border-black/[0.05] transition cursor-pointer"
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
                           <img
                             src={teamLogos[team.name]}
-                            className="w-7 h-7 object-contain"
+                            className="w-7 h-7 object-contain shrink-0"
                             alt=""
                           />
-                          <span
-                            className={`text-[12px] font-semibold ${team.isUser ? "text-amber-600" : "text-gray-800"
-                              }`}
-                          >
-                            {team.name}
-                          </span>
+                          <div className="min-w-0">
+                            <span
+                              className={`text-[12px] font-semibold block truncate ${team.isUser ? "text-amber-600" : "text-gray-800"
+                                }`}
+                            >
+                              {team.name}
+                            </span>
+                            <span className="text-[10px] text-gray-400 font-medium">
+                              {team.ownerName ? `${team.ownerName} · ` : ""}{team.squad?.length || 0}/15 players
+                            </span>
+                          </div>
                         </div>
-                        <span className="text-emerald-600 font-bold text-[12px] tabular-nums">
+                        <span className="text-emerald-600 font-bold text-[12px] tabular-nums shrink-0">
                           ₹{team.purse} Cr
                         </span>
                       </div>
@@ -2343,10 +3754,109 @@ export default function Home() {
         </div>
       )}
 
+      {/* Non-blocking Toast */}
+      {toastMsg && (
+        <div
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-2xl bg-gray-900/90 backdrop-blur-md text-white text-xs font-semibold shadow-2xl border border-white/10 pointer-events-none"
+          style={fontStyle}
+        >
+          {toastMsg}
+        </div>
+      )}
+
+      {/* Floating Reactions Toast */}
+      {isMultiplayer && activeReactions.length > 0 && (
+        <div className="fixed bottom-24 right-5 z-50 flex flex-col gap-2 pointer-events-none">
+          {activeReactions.map((r) => (
+            <div
+              key={r.id}
+              className="bg-black/85 backdrop-blur-md text-white px-4 py-2 rounded-2xl text-xs font-bold shadow-2xl flex items-center gap-2.5 animate-bounceIn border border-white/10"
+            >
+              <span className="text-amber-400 font-black">
+                {r.senderName} ({r.teamCode}):
+              </span>
+              <span className="text-xl">{r.reaction}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {showProfileModal && (
         <ProfileModal
           onClose={() => setShowProfileModal(false)}
           onResume={resumeSession}
+          onNameChange={handleProfileNameChange}
+          onOpenTournamentFromHistory={handleOpenTournamentFromHistory}
+        />
+      )}
+
+      {showSquadCardModal && userTeam && userTeam.squad.length > 0 && (
+        <SquadCardModal
+          ownerName={playerName.trim() || authUser.user_metadata?.username || "Captain"}
+          teamName={userTeam.name}
+          purseLeft={formatCr(userTeam.purse)}
+          startingPurse={
+            isMultiplayer ? (multiplayerRoom?.settings?.purse ?? 120) : 120
+          }
+          squad={userTeam.squad}
+          captainName={userTeam.playingXI?.captain}
+          wicketkeeperName={userTeam.playingXI?.wicketkeeper}
+          impactPlayerName={userTeam.playingXI?.impactPlayer}
+          onClose={() => setShowSquadCardModal(false)}
+        />
+      )}
+
+      {isMultiplayer && isClaiming && (
+        <ClaimPhaseOverlay
+          playerPool={players}
+          claims={claims}
+          claimTimer={claimTimer}
+          myTeamName={userTeam?.name || selectedTeam || null}
+          teams={teams}
+          isHost={isHost}
+          isSpectator={isSpectator}
+          onToggleClaim={handleToggleClaim}
+          onStartBiddingNow={handleStartBiddingFromClaim}
+        />
+      )}
+
+      {isMultiplayer && rtmState && (
+        <RtmModal
+          rtmState={rtmState}
+          myTeam={userTeam}
+          onRespond={handleRtmRespond}
+          onHike={handleRtmHike}
+          onMatch={handleRtmMatch}
+        />
+      )}
+
+      {isMultiplayer && isTrading && (
+        <TradeWindowModal
+          tradeTimer={tradeTimer}
+          teams={teams}
+          myTeam={userTeam}
+          trades={trades}
+          isHost={isHost}
+          isSpectator={isSpectator}
+          onPropose={handleProposeTrade}
+          onCounter={handleCounterTrade}
+          onRespond={handleRespondTrade}
+          onExtend={handleExtendTrade}
+          onFinish={handleFinishTrade}
+        />
+      )}
+
+      {showTournamentModal && (historyTournamentOverride || userTeam) && (
+        <TournamentModal
+          userTeam={historyTournamentOverride?.userTeam || userTeam}
+          allTeams={historyTournamentOverride?.allTeams || teams}
+          onSavePlayingXI={
+            historyTournamentOverride ? undefined : handleSavePlayingXI
+          }
+          onClose={() => {
+            setShowTournamentModal(false);
+            setHistoryTournamentOverride(null);
+          }}
         />
       )}
     </>

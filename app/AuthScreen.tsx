@@ -22,12 +22,14 @@ interface AuthScreenProps {
     username: string
   ) => Promise<{ error: any }>;
   onGoogleLogin: () => Promise<{ error: any }>;
+  onGuestMultiplayer?: () => void;
 }
 
 export default function AuthScreen({
   onLogin,
   onRegister,
   onGoogleLogin,
+  onGuestMultiplayer,
 }: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
@@ -255,6 +257,16 @@ export default function AuthScreen({
               ? "Sign in"
               : "Create account"}
           </button>
+
+          {onGuestMultiplayer && (
+            <button
+              type="button"
+              onClick={onGuestMultiplayer}
+              className="w-full mt-2.5 py-3 rounded-2xl text-[12px] font-bold flex items-center justify-center gap-2 bg-white/70 hover:bg-white border border-black/[0.08] text-gray-700 transition-all active:scale-[0.98]"
+            >
+              Play Multiplayer as Guest (No Sign-in)
+            </button>
+          )}
         </div>
 
         {/* Toggle mode */}

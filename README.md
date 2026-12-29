@@ -152,20 +152,34 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 - [x] Dynamic franchise theming
 - [x] Set-by-set auction progression
 - [x] Mobile-optimised layout
-- [ ] **Multiplayer** — real-time auction with up to 10 human players (in development)
-- [ ] Player value predictor (ML model — estimated fair value per player)
-- [ ] Post-auction team strength score and radar chart
-- [ ] Match simulation after auction ends
+- [x] **Multiplayer** — real-time auction with Socket.io (Room codes, Live lobbies, Synced 10s clock, Realtime paddle raises, Banter reactions)
+- [ ] Post-auction match simulation & tournament after auction ends
+- [ ] Squad chemistry and radar chart (Top order, Finishers, Pace, Spin)
+- [ ] Shareable franchise squad poster graphic for social media
 
 ---
 
-## Multiplayer (In Development)
+## Multiplayer (Socket.io)
 
-Real-time multiplayer is currently being built. Up to 10 players will be able to join a lobby, each pick a different franchise, and compete in a live shared auction room.
+Real-time multiplayer is powered by **Socket.io**. Friends can join a shared lobby, select exclusive IPL franchises, and bid simultaneously in real time.
 
-Planned tech: **WebSockets** (Socket.io or Supabase Realtime) for shared bid state, lobby system with room codes, and a host-controlled auction flow.
+### Running with Multiplayer Locally:
+```bash
+# Run both Next.js app and Socket.io server concurrently:
+npm run dev:all
 
-If you want to follow progress or contribute, watch the repo.
+# Or run them in two separate terminal tabs:
+npm run dev       # Terminal 1: Next.js frontend (http://localhost:3000)
+npm run server    # Terminal 2: Socket.io server (http://localhost:3001)
+```
+
+### Key Multiplayer Capabilities:
+- **6-digit Room Codes**: Host creates a room (e.g. `AUCT26`), friends join instantly.
+- **Franchise Locking**: Once an IPL team is chosen, it is reserved so no two players duplicate a franchise.
+- **Server-Authoritative Clock**: The 10-second timer is ticked by the server to eliminate client drift.
+- **Race-Condition-Proof Bidding**: Real-time bid raises sync in sub-100ms across all connected devices.
+- **Live Banter & Reaction Dock**: Send quick emojis (`🔨`, `💸`, `🔥`, `🤫`, `😱`, `👏`) that float across friends' screens in real time.
+- **AI Fill**: Empty franchise slots can be piloted by the 6-strategy AI engine so all 10 teams stay active.
 
 ---
 
